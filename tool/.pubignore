@@ -1,0 +1,2 @@
+# CI-only sources, copied into a generated app by ci/make_app.sh; not part of the package.
+ci/
