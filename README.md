@@ -98,9 +98,12 @@ Add these keys to your `ios/Runner/Info.plist` if your app calls `addEventToCale
 | `NSCalendarsUsageDescription` | iOS 12 to 16 | `requestCalendarPermissions()`, before `addEventToCalendar()` or the editor |
 | `NSCalendarsWriteOnlyAccessUsageDescription` | Not used by 0.3.x | 0.3.x asks for full access, so that `hasCalendarPermissions()` keeps meaning "can read and write" |
 
-Without `NSCalendarsFullAccessUsageDescription`, iOS 17 and later deny the request. On iOS 12 to
-16 the editor runs inside your app and needs calendar access, so call
-`requestCalendarPermissions()` before `openCalendarWithEvent()` there.
+Without `NSCalendarsFullAccessUsageDescription`, iOS 17 and later deny the request. The editor runs
+outside your app only on iOS 17 and later. For iOS 16 and earlier, Apple asks apps that use EventKit
+UI to include `NSCalendarsUsageDescription` and `NSContactsUsageDescription` (see
+[Accessing the event store](https://developer.apple.com/documentation/eventkit/accessing-the-event-store)).
+Whether the editor also needs a granted permission there is not tested for 0.3.x; if it does not
+open, call `requestCalendarPermissions()` first.
 
 Note: This plugin uses Swift on iOS. There is a known issue when adding a Swift-based plugin to an Objective‑C project. If you encounter build issues, see Flutter’s guidance on integrating Swift plugins into Objective‑C apps and apply the suggested workarounds.
 
@@ -385,7 +388,7 @@ if (!hasPermissions) {
 #### `NativeCalendar.openCalendarWithEvent(CalendarEvent event)`
 Opens the native calendar app with pre-filled event details. User can review and save manually.
 - **Returns**: `Future<bool>` - true if the editor opened (not whether the user saved the event)
-- **Permissions**: None on Android and on iOS 17 or later. On iOS 12 to 16, calendar access
+- **Permissions**: None on Android and on iOS 17 or later. On iOS 12 to 16, see the iOS setup notes
 
 #### `NativeCalendar.addEventToCalendar(CalendarEvent event)`
 Adds event directly to calendar without user interaction.
@@ -411,7 +414,7 @@ Requests calendar permissions from user. On iOS 17 and later it asks for full ac
 ### iOS Issues
 
 1. **Permission Denied**: Ensure `NSCalendarsFullAccessUsageDescription` (iOS 17 and later) and `NSCalendarsUsageDescription` (iOS 12 to 16) are in Info.plist
-2. **Calendar Not Opening**: On iOS 12 to 16 the editor needs calendar access; request it first
+2. **Calendar Not Opening**: On iOS 12 to 16, check the usage description keys, then try `requestCalendarPermissions()` first
 3. **Priority Support**: iOS EventKit doesn't support direct event priority. Priority is added as text to event notes (e.g., "[High Priority]")
 4. **Alarm Limitations**: iOS allows maximum 2 alarms per event. Additional alarms in the list will be ignored. Use `alarmMinutes: []` for no alarm from the plugin; the calendar's default alert setting still applies
 5. **Recurrence Support**: iOS supports recurring events through EKRecurrenceRule
