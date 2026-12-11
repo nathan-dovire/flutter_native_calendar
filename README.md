@@ -198,6 +198,7 @@ dart format lib/src/messages.g.dart
 
 Run `flutter analyze` and `flutter test` at the root. Kotlin unit tests run
 inside an app: `tool/ci/make_app.sh /tmp/app`, then
+`flutter build apk --config-only` in `/tmp/app`, then
 `./gradlew :flutter_native_calendar:testDebugUnitTest` in `/tmp/app/android`.
 
 ## License
