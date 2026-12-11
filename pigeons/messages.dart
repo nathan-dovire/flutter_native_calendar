@@ -1,5 +1,6 @@
 // Pigeon input for the host API. After a change, regenerate with
 //   dart run pigeon --input pigeons/messages.dart
+//   dart format lib/src/messages.g.dart
 // and commit the generated files.
 import 'package:pigeon/pigeon.dart';
 
@@ -20,7 +21,13 @@ import 'package:pigeon/pigeon.dart';
 )
 enum PlatformEditorResult { saved, canceled, deleted, unknown }
 
-enum PlatformPermission { notDetermined, denied, restricted, writeOnly, fullAccess }
+enum PlatformPermission {
+  notDetermined,
+  denied,
+  restricted,
+  writeOnly,
+  fullAccess,
+}
 
 enum PlatformAccess { writeOnly, fullAccess }
 
@@ -28,7 +35,12 @@ enum PlatformFrequency { daily, weekly, monthly, yearly }
 
 enum PlatformAvailability { busy, free, tentative, unavailable }
 
-enum PlatformAccessLevel { defaultAccess, confidential, privateAccess, publicAccess }
+enum PlatformAccessLevel {
+  defaultAccess,
+  confidential,
+  privateAccess,
+  publicAccess,
+}
 
 enum PlatformEventStatus { tentative, confirmed, canceled }
 

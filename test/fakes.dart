@@ -18,7 +18,8 @@ class FakeHostApi extends Fake implements NativeCalendarHostApi {
   }
 
   @override
-  Future<String> getPlatformVersion() => _answer('getPlatformVersion', 'Fake 1.0');
+  Future<String> getPlatformVersion() =>
+      _answer('getPlatformVersion', 'Fake 1.0');
 
   @override
   Future<PlatformEditorResult> openEditor(PlatformEvent event) {
@@ -33,7 +34,8 @@ class FakeHostApi extends Fake implements NativeCalendarHostApi {
   }
 
   @override
-  Future<PlatformPermission> permissionStatus() => _answer('permissionStatus', permission);
+  Future<PlatformPermission> permissionStatus() =>
+      _answer('permissionStatus', permission);
 
   @override
   Future<PlatformPermission> requestPermission(PlatformAccess access) {

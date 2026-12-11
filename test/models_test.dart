@@ -13,40 +13,77 @@ void main() {
 
     test('an end before the start fails the assert', () {
       expect(
-        () => CalendarEvent(title: 'a', startDate: start, endDate: start.subtract(const Duration(minutes: 1))),
+        () => CalendarEvent(
+          title: 'a',
+          startDate: start,
+          endDate: start.subtract(const Duration(minutes: 1)),
+        ),
         throwsAssertionError,
       );
     });
 
     test('a timed event cannot end at its start', () {
-      expect(() => CalendarEvent(title: 'a', startDate: start, endDate: start), throwsAssertionError);
+      expect(
+        () => CalendarEvent(title: 'a', startDate: start, endDate: start),
+        throwsAssertionError,
+      );
     });
 
     test('an all-day event may end on its start date', () {
       final day = DateTime(2027, 3, 4);
-      expect(CalendarEvent(title: 'a', startDate: day, endDate: day, isAllDay: true).endDate, day);
+      expect(
+        CalendarEvent(
+          title: 'a',
+          startDate: day,
+          endDate: day,
+          isAllDay: true,
+        ).endDate,
+        day,
+      );
     });
 
     test('a location must be a String or an EventLocation', () {
-      expect(() => CalendarEvent(title: 'a', startDate: start, location: 42), throwsAssertionError);
+      expect(
+        () => CalendarEvent(title: 'a', startDate: start, location: 42),
+        throwsAssertionError,
+      );
     });
 
     test('negative reminders fail the assert', () {
       expect(
-        () => CalendarEvent(title: 'a', startDate: start, reminders: const [Duration(minutes: -5)]),
+        () => CalendarEvent(
+          title: 'a',
+          startDate: start,
+          reminders: const [Duration(minutes: -5)],
+        ),
         throwsAssertionError,
       );
     });
 
     test('eventLocation wraps a String', () {
-      final event = CalendarEvent(title: 'a', startDate: start, location: 'Room 1');
+      final event = CalendarEvent(
+        title: 'a',
+        startDate: start,
+        location: 'Room 1',
+      );
       expect(event.eventLocation?.title, 'Room 1');
       expect(event.eventLocation?.latitude, isNull);
     });
 
     test('eventLocation returns an EventLocation as is', () {
-      const place = EventLocation.withCoordinates(title: 'HQ', latitude: 1, longitude: 2);
-      expect(CalendarEvent(title: 'a', startDate: start, location: place).eventLocation, same(place));
+      const place = EventLocation.withCoordinates(
+        title: 'HQ',
+        latitude: 1,
+        longitude: 2,
+      );
+      expect(
+        CalendarEvent(
+          title: 'a',
+          startDate: start,
+          location: place,
+        ).eventLocation,
+        same(place),
+      );
     });
   });
 
@@ -60,13 +97,20 @@ void main() {
 
     test('rejects until and count together', () {
       expect(
-        () => RecurrenceRule(frequency: RecurrenceFrequency.daily, until: DateTime(2028), count: 3),
+        () => RecurrenceRule(
+          frequency: RecurrenceFrequency.daily,
+          until: DateTime(2028),
+          count: 3,
+        ),
         throwsAssertionError,
       );
     });
 
     test('rejects an interval below 1', () {
-      expect(() => RecurrenceRule(frequency: RecurrenceFrequency.daily, interval: 0), throwsAssertionError);
+      expect(
+        () => RecurrenceRule(frequency: RecurrenceFrequency.daily, interval: 0),
+        throwsAssertionError,
+      );
     });
   });
 
@@ -88,19 +132,28 @@ void main() {
   group('CalendarException', () {
     test('maps every host code by name', () {
       for (final code in CalendarErrorCode.values) {
-        final error = CalendarException.fromPlatformException(PlatformException(code: code.name));
+        final error = CalendarException.fromPlatformException(
+          PlatformException(code: code.name),
+        );
         expect(error.code, code);
       }
     });
 
-    test('maps an unknown host code to unknown and keeps message and details', () {
-      final error = CalendarException.fromPlatformException(
-        PlatformException(code: 'channel-error', message: 'no host', details: 'x'),
-      );
-      expect(error.code, CalendarErrorCode.unknown);
-      expect(error.message, 'no host');
-      expect(error.details, 'x');
-    });
+    test(
+      'maps an unknown host code to unknown and keeps message and details',
+      () {
+        final error = CalendarException.fromPlatformException(
+          PlatformException(
+            code: 'channel-error',
+            message: 'no host',
+            details: 'x',
+          ),
+        );
+        expect(error.code, CalendarErrorCode.unknown);
+        expect(error.message, 'no host');
+        expect(error.details, 'x');
+      },
+    );
 
     test('toString names the code, message and details', () {
       const error = CalendarException(

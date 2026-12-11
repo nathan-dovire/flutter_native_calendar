@@ -34,17 +34,26 @@ PlatformEvent toPlatformEvent(CalendarEvent event, TargetPlatform platform) {
           ),
     timeZone: event.timeZone,
     url: event.url,
-    recurrence: _recurrence(event.recurrence ?? (isIos ? _legacyRecurrence(ios) : null)),
+    recurrence: _recurrence(
+      event.recurrence ?? (isIos ? _legacyRecurrence(ios) : null),
+    ),
     availability: _availability(
-      event.availability ?? (isIos ? _legacyAvailability(ios?.availability) : null),
+      event.availability ??
+          (isIos ? _legacyAvailability(ios?.availability) : null),
     ),
     androidCalendarId: android?.calendarId,
     androidEventColor: android?.eventColor,
     androidAccessLevel: _accessLevel(
-      android?.accessLevel ?? (android == null ? null : AndroidAccessLevel.values[android.visibility]),
+      android?.accessLevel ??
+          (android == null
+              ? null
+              : AndroidAccessLevel.values[android.visibility]),
     ),
     androidStatus: _status(
-      android?.status ?? (android == null ? null : AndroidEventStatus.values[android.eventStatus]),
+      android?.status ??
+          (android == null
+              ? null
+              : AndroidEventStatus.values[android.eventStatus]),
     ),
     iosCalendarIdentifier: ios?.calendarIdentifier,
   );
@@ -71,12 +80,12 @@ RecurrenceRule? _legacyRecurrence(IosEventSettings? ios) {
 }
 
 EventAvailability? _legacyAvailability(int? value) => switch (value) {
-      1 => EventAvailability.busy,
-      2 => EventAvailability.free,
-      3 => EventAvailability.tentative,
-      4 => EventAvailability.unavailable,
-      _ => null,
-    };
+  1 => EventAvailability.busy,
+  2 => EventAvailability.free,
+  3 => EventAvailability.tentative,
+  4 => EventAvailability.unavailable,
+  _ => null,
+};
 
 PlatformRecurrence? _recurrence(RecurrenceRule? rule) {
   if (rule == null) return null;
@@ -93,7 +102,8 @@ PlatformRecurrence? _recurrence(RecurrenceRule? rule) {
   );
 }
 
-PlatformAvailability? _availability(EventAvailability? value) => switch (value) {
+PlatformAvailability? _availability(EventAvailability? value) =>
+    switch (value) {
       null => null,
       EventAvailability.busy => PlatformAvailability.busy,
       EventAvailability.free => PlatformAvailability.free,
@@ -102,36 +112,36 @@ PlatformAvailability? _availability(EventAvailability? value) => switch (value) 
     };
 
 PlatformAccessLevel? _accessLevel(AndroidAccessLevel? value) => switch (value) {
-      null => null,
-      AndroidAccessLevel.defaultAccess => PlatformAccessLevel.defaultAccess,
-      AndroidAccessLevel.confidential => PlatformAccessLevel.confidential,
-      AndroidAccessLevel.private => PlatformAccessLevel.privateAccess,
-      AndroidAccessLevel.public => PlatformAccessLevel.publicAccess,
-    };
+  null => null,
+  AndroidAccessLevel.defaultAccess => PlatformAccessLevel.defaultAccess,
+  AndroidAccessLevel.confidential => PlatformAccessLevel.confidential,
+  AndroidAccessLevel.private => PlatformAccessLevel.privateAccess,
+  AndroidAccessLevel.public => PlatformAccessLevel.publicAccess,
+};
 
 PlatformEventStatus? _status(AndroidEventStatus? value) => switch (value) {
-      null => null,
-      AndroidEventStatus.tentative => PlatformEventStatus.tentative,
-      AndroidEventStatus.confirmed => PlatformEventStatus.confirmed,
-      AndroidEventStatus.canceled => PlatformEventStatus.canceled,
-    };
+  null => null,
+  AndroidEventStatus.tentative => PlatformEventStatus.tentative,
+  AndroidEventStatus.confirmed => PlatformEventStatus.confirmed,
+  AndroidEventStatus.canceled => PlatformEventStatus.canceled,
+};
 
 EditorResult editorResultFrom(PlatformEditorResult value) => switch (value) {
-      PlatformEditorResult.saved => EditorResult.saved,
-      PlatformEditorResult.canceled => EditorResult.canceled,
-      PlatformEditorResult.deleted => EditorResult.deleted,
-      PlatformEditorResult.unknown => EditorResult.unknown,
-    };
+  PlatformEditorResult.saved => EditorResult.saved,
+  PlatformEditorResult.canceled => EditorResult.canceled,
+  PlatformEditorResult.deleted => EditorResult.deleted,
+  PlatformEditorResult.unknown => EditorResult.unknown,
+};
 
 CalendarPermission permissionFrom(PlatformPermission value) => switch (value) {
-      PlatformPermission.notDetermined => CalendarPermission.notDetermined,
-      PlatformPermission.denied => CalendarPermission.denied,
-      PlatformPermission.restricted => CalendarPermission.restricted,
-      PlatformPermission.writeOnly => CalendarPermission.writeOnly,
-      PlatformPermission.fullAccess => CalendarPermission.fullAccess,
-    };
+  PlatformPermission.notDetermined => CalendarPermission.notDetermined,
+  PlatformPermission.denied => CalendarPermission.denied,
+  PlatformPermission.restricted => CalendarPermission.restricted,
+  PlatformPermission.writeOnly => CalendarPermission.writeOnly,
+  PlatformPermission.fullAccess => CalendarPermission.fullAccess,
+};
 
 PlatformAccess accessTo(CalendarAccess value) => switch (value) {
-      CalendarAccess.writeOnly => PlatformAccess.writeOnly,
-      CalendarAccess.fullAccess => PlatformAccess.fullAccess,
-    };
+  CalendarAccess.writeOnly => PlatformAccess.writeOnly,
+  CalendarAccess.fullAccess => PlatformAccess.fullAccess,
+};

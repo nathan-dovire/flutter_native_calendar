@@ -100,7 +100,7 @@ Future<void> advancedExample() async {
   );
 
   // Add to calendar - ensures precise reminder control
-  // Note: Use addEventToCalendar() for exact reminder times, 
+  // Note: Use addEventToCalendar() for exact reminder times,
   // or openCalendarWithEvent() for user-controlled creation
   bool success = await NativeCalendar.addEventToCalendar(event);
 }
@@ -121,7 +121,9 @@ Future<void> recurringExample() async {
       hasRecurrenceRules: true,
       recurrenceFrequency: RecurrenceFrequency.weekly,
       recurrenceInterval: 1, // Every week
-      recurrenceEndDate: DateTime.now().add(Duration(days: 90)), // End after 3 months
+      recurrenceEndDate: DateTime.now().add(
+        Duration(days: 90),
+      ), // End after 3 months
     ),
   );
 
@@ -161,7 +163,11 @@ Future<void> permissionHandling() async {
 }
 
 void main() {
-  setUp(() => NativeCalendarPlatform.instance = PigeonNativeCalendar(api: FakeHostApi()));
+  setUp(
+    () => NativeCalendarPlatform.instance = PigeonNativeCalendar(
+      api: FakeHostApi(),
+    ),
+  );
 
   test('the 0.3 README examples run on 1.x', () async {
     await basicExample();

@@ -11,7 +11,10 @@ import 'fakes.dart';
 
 void main() {
   late FakeHostApi api;
-  final event = CalendarEvent(title: 'Review', startDate: DateTime(2027, 3, 4, 9));
+  final event = CalendarEvent(
+    title: 'Review',
+    startDate: DateTime(2027, 3, 4, 9),
+  );
 
   setUp(() {
     api = FakeHostApi();
@@ -34,7 +37,10 @@ void main() {
 
     test('permissionStatus', () async {
       api.permission = PlatformPermission.fullAccess;
-      expect(await NativeCalendar.permissionStatus(), CalendarPermission.fullAccess);
+      expect(
+        await NativeCalendar.permissionStatus(),
+        CalendarPermission.fullAccess,
+      );
     });
 
     test('getPlatformVersion', () async {
@@ -53,20 +59,23 @@ void main() {
       expect(api.calls, ['insertEvent']);
     });
 
-    test('hasCalendarPermissions is true for write-only and full access', () async {
-      final answers = <PlatformPermission, bool>{};
-      for (final value in PlatformPermission.values) {
-        api.permission = value;
-        answers[value] = await NativeCalendar.hasCalendarPermissions();
-      }
-      expect(answers, {
-        PlatformPermission.notDetermined: false,
-        PlatformPermission.denied: false,
-        PlatformPermission.restricted: false,
-        PlatformPermission.writeOnly: true,
-        PlatformPermission.fullAccess: true,
-      });
-    });
+    test(
+      'hasCalendarPermissions is true for write-only and full access',
+      () async {
+        final answers = <PlatformPermission, bool>{};
+        for (final value in PlatformPermission.values) {
+          api.permission = value;
+          answers[value] = await NativeCalendar.hasCalendarPermissions();
+        }
+        expect(answers, {
+          PlatformPermission.notDetermined: false,
+          PlatformPermission.denied: false,
+          PlatformPermission.restricted: false,
+          PlatformPermission.writeOnly: true,
+          PlatformPermission.fullAccess: true,
+        });
+      },
+    );
 
     test('requestCalendarPermissions asks for full access', () async {
       api.permission = PlatformPermission.fullAccess;

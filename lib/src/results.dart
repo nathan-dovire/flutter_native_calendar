@@ -90,8 +90,14 @@ class CalendarException implements Exception {
 
   /// Converts a [PlatformException] from the host into a [CalendarException].
   factory CalendarException.fromPlatformException(PlatformException error) {
-    final code = CalendarErrorCode.values.asNameMap()[error.code] ?? CalendarErrorCode.unknown;
-    return CalendarException(code, message: error.message, details: error.details);
+    final code =
+        CalendarErrorCode.values.asNameMap()[error.code] ??
+        CalendarErrorCode.unknown;
+    return CalendarException(
+      code,
+      message: error.message,
+      details: error.details,
+    );
   }
 
   /// What went wrong.

@@ -53,8 +53,13 @@ class _DemoScreenState extends State<DemoScreen> {
               radius: 100,
             )
           : 'Room 4',
-      reminders: [for (final minutes in _reminders.toList()..sort()) Duration(minutes: minutes)],
-      recurrence: _repeat == null ? null : RecurrenceRule(frequency: _repeat!, count: 4),
+      reminders: [
+        for (final minutes in _reminders.toList()..sort())
+          Duration(minutes: minutes),
+      ],
+      recurrence: _repeat == null
+          ? null
+          : RecurrenceRule(frequency: _repeat!, count: 4),
       availability: _availability,
     );
   }
@@ -81,7 +86,10 @@ class _DemoScreenState extends State<DemoScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          TextField(controller: _title, decoration: const InputDecoration(labelText: 'Title')),
+          TextField(
+            controller: _title,
+            decoration: const InputDecoration(labelText: 'Title'),
+          ),
           SwitchListTile(
             title: const Text('All day'),
             value: _allDay,
@@ -100,7 +108,11 @@ class _DemoScreenState extends State<DemoScreen> {
                 FilterChip(
                   label: Text('$minutes'),
                   selected: _reminders.contains(minutes),
-                  onSelected: (on) => setState(() => on ? _reminders.add(minutes) : _reminders.remove(minutes)),
+                  onSelected: (on) => setState(
+                    () => on
+                        ? _reminders.add(minutes)
+                        : _reminders.remove(minutes),
+                  ),
                 ),
             ],
           ),
@@ -132,22 +144,31 @@ class _DemoScreenState extends State<DemoScreen> {
             runSpacing: 8,
             children: [
               FilledButton(
-                onPressed: () => _run('Editor', () => NativeCalendar.openEditor(_event())),
+                onPressed: () =>
+                    _run('Editor', () => NativeCalendar.openEditor(_event())),
                 child: const Text('Open editor'),
               ),
               OutlinedButton(
-                onPressed: () => _run('Write-only request', () => NativeCalendar.requestPermission()),
+                onPressed: () => _run(
+                  'Write-only request',
+                  () => NativeCalendar.requestPermission(),
+                ),
                 child: const Text('Request write-only'),
               ),
               OutlinedButton(
                 onPressed: () => _run(
                   'Full access request',
-                  () => NativeCalendar.requestPermission(access: CalendarAccess.fullAccess),
+                  () => NativeCalendar.requestPermission(
+                    access: CalendarAccess.fullAccess,
+                  ),
                 ),
                 child: const Text('Request full access'),
               ),
               FilledButton.tonal(
-                onPressed: () => _run('Inserted event id', () => NativeCalendar.insertEvent(_event())),
+                onPressed: () => _run(
+                  'Inserted event id',
+                  () => NativeCalendar.insertEvent(_event()),
+                ),
                 child: const Text('Insert directly'),
               ),
             ],

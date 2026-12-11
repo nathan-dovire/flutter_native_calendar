@@ -22,21 +22,21 @@ class CalendarEvent {
     this.availability,
     this.androidSettings,
     this.iosSettings,
-  })  : endDate = endDate ?? startDate.add(const Duration(hours: 1)),
-        assert(
-          location == null || location is String || location is EventLocation,
-          'location must be a String or an EventLocation',
-        ),
-        assert(
-          endDate == null ||
-              endDate.isAfter(startDate) ||
-              (isAllDay && !endDate.isBefore(startDate)),
-          'endDate must be after startDate',
-        ),
-        assert(
-          reminders.every((reminder) => !reminder.isNegative),
-          'reminders are offsets before the start and cannot be negative',
-        );
+  }) : endDate = endDate ?? startDate.add(const Duration(hours: 1)),
+       assert(
+         location == null || location is String || location is EventLocation,
+         'location must be a String or an EventLocation',
+       ),
+       assert(
+         endDate == null ||
+             endDate.isAfter(startDate) ||
+             (isAllDay && !endDate.isBefore(startDate)),
+         'endDate must be after startDate',
+       ),
+       assert(
+         reminders.every((reminder) => !reminder.isNegative),
+         'reminders are offsets before the start and cannot be negative',
+       );
 
   /// The event title.
   final String title;
@@ -89,10 +89,10 @@ class CalendarEvent {
 
   /// [location] as an [EventLocation]; a `String` becomes its title.
   EventLocation? get eventLocation => switch (location) {
-        EventLocation value => value,
-        String value => EventLocation.simple(value),
-        _ => null,
-      };
+    EventLocation value => value,
+    String value => EventLocation.simple(value),
+    _ => null,
+  };
 
   /// The 0.3 method channel map.
   @Deprecated('The channel format is internal; removed in 2.0')
@@ -147,9 +147,9 @@ class RecurrenceRule {
     this.interval = 1,
     this.until,
     this.count,
-  })  : assert(interval > 0, 'interval must be 1 or more'),
-        assert(until == null || count == null, 'give until or count, not both'),
-        assert(count == null || count > 0, 'count must be 1 or more');
+  }) : assert(interval > 0, 'interval must be 1 or more'),
+       assert(until == null || count == null, 'give until or count, not both'),
+       assert(count == null || count > 0, 'count must be 1 or more');
 
   /// The unit of repetition.
   final RecurrenceFrequency frequency;
@@ -195,11 +195,15 @@ class EventLocation {
     this.longitude,
     this.radius,
     this.notes,
-  })  : assert(latitude == null || (latitude >= -90 && latitude <= 90),
-            'Latitude must be between -90 and 90'),
-        assert(longitude == null || (longitude >= -180 && longitude <= 180),
-            'Longitude must be between -180 and 180'),
-        assert(radius == null || radius > 0, 'Radius must be positive');
+  }) : assert(
+         latitude == null || (latitude >= -90 && latitude <= 90),
+         'Latitude must be between -90 and 90',
+       ),
+       assert(
+         longitude == null || (longitude >= -180 && longitude <= 180),
+         'Longitude must be between -180 and 180',
+       ),
+       assert(radius == null || radius > 0, 'Radius must be positive');
 
   /// A location with only a title.
   const EventLocation.simple(String title) : this(title: title);
@@ -213,13 +217,13 @@ class EventLocation {
     double? radius,
     String? notes,
   }) : this(
-          title: title,
-          address: address,
-          latitude: latitude,
-          longitude: longitude,
-          radius: radius,
-          notes: notes,
-        );
+         title: title,
+         address: address,
+         latitude: latitude,
+         longitude: longitude,
+         radius: radius,
+         notes: notes,
+       );
 
   /// The name of the place.
   final String title;
@@ -295,12 +299,22 @@ class AndroidEventSettings {
     this.status,
     @Deprecated('Use status; removed in 2.0') this.eventStatus = 1,
     @Deprecated('Use accessLevel; removed in 2.0') this.visibility = 0,
-    @Deprecated('Use CalendarEvent.reminders; removed in 2.0') this.hasAlarm = true,
-    @Deprecated('Use CalendarEvent.reminders; removed in 2.0') this.reminderMinutes,
-  })  : assert(eventStatus >= 0 && eventStatus <= 2,
-            'Event status must be 0 (tentative), 1 (confirmed), or 2 (canceled)'),
-        assert(visibility >= 0 && visibility <= 3, 'Visibility must be between 0 and 3'),
-        assert(calendarId == null || calendarId >= 0, 'Calendar ID must be non-negative');
+    @Deprecated('Use CalendarEvent.reminders; removed in 2.0')
+    this.hasAlarm = true,
+    @Deprecated('Use CalendarEvent.reminders; removed in 2.0')
+    this.reminderMinutes,
+  }) : assert(
+         eventStatus >= 0 && eventStatus <= 2,
+         'Event status must be 0 (tentative), 1 (confirmed), or 2 (canceled)',
+       ),
+       assert(
+         visibility >= 0 && visibility <= 3,
+         'Visibility must be between 0 and 3',
+       ),
+       assert(
+         calendarId == null || calendarId >= 0,
+         'Calendar ID must be non-negative',
+       );
 
   /// The `Calendars._ID` to insert into. `null` picks the primary visible,
   /// synced and writable calendar. Direct insert only.
@@ -351,19 +365,38 @@ class IosEventSettings {
   /// Creates iOS settings.
   const IosEventSettings({
     this.calendarIdentifier,
-    @Deprecated('Use CalendarEvent.availability; removed in 2.0') this.availability = 1,
-    @Deprecated('Use CalendarEvent.reminders; removed in 2.0') this.alarmMinutes,
-    @Deprecated('iOS events have no priority; ignored since 1.0, removed in 2.0') this.priority = 5,
-    @Deprecated('Use CalendarEvent.recurrence; removed in 2.0') this.hasRecurrenceRules = false,
-    @Deprecated('Use CalendarEvent.recurrence; removed in 2.0') this.recurrenceFrequency,
-    @Deprecated('Use CalendarEvent.recurrence; removed in 2.0') this.recurrenceInterval,
-    @Deprecated('Use CalendarEvent.recurrence; removed in 2.0') this.recurrenceEndDate,
-  })  : assert(availability >= 0 && availability <= 4, 'Availability must be between 0 and 4'),
-        assert(priority >= 0 && priority <= 9, 'Priority must be between 0 and 9'),
-        assert(!hasRecurrenceRules || recurrenceFrequency != null,
-            'Recurrence frequency is required when hasRecurrenceRules is true'),
-        assert(recurrenceInterval == null || recurrenceInterval > 0,
-            'Recurrence interval must be positive');
+    @Deprecated('Use CalendarEvent.availability; removed in 2.0')
+    this.availability = 1,
+    @Deprecated('Use CalendarEvent.reminders; removed in 2.0')
+    this.alarmMinutes,
+    @Deprecated(
+      'iOS events have no priority; ignored since 1.0, removed in 2.0',
+    )
+    this.priority = 5,
+    @Deprecated('Use CalendarEvent.recurrence; removed in 2.0')
+    this.hasRecurrenceRules = false,
+    @Deprecated('Use CalendarEvent.recurrence; removed in 2.0')
+    this.recurrenceFrequency,
+    @Deprecated('Use CalendarEvent.recurrence; removed in 2.0')
+    this.recurrenceInterval,
+    @Deprecated('Use CalendarEvent.recurrence; removed in 2.0')
+    this.recurrenceEndDate,
+  }) : assert(
+         availability >= 0 && availability <= 4,
+         'Availability must be between 0 and 4',
+       ),
+       assert(
+         priority >= 0 && priority <= 9,
+         'Priority must be between 0 and 9',
+       ),
+       assert(
+         !hasRecurrenceRules || recurrenceFrequency != null,
+         'Recurrence frequency is required when hasRecurrenceRules is true',
+       ),
+       assert(
+         recurrenceInterval == null || recurrenceInterval > 0,
+         'Recurrence interval must be positive',
+       );
 
   /// The `EKCalendar.calendarIdentifier` to use. Honored only with full
   /// access; with write-only access the person's default calendar is used.

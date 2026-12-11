@@ -11,27 +11,30 @@ import 'results.dart';
 class PigeonNativeCalendar extends NativeCalendarPlatform {
   /// Creates the implementation. Tests pass a fake [api].
   PigeonNativeCalendar({@visibleForTesting NativeCalendarHostApi? api})
-      : _api = api ?? NativeCalendarHostApi();
+    : _api = api ?? NativeCalendarHostApi();
 
   final NativeCalendarHostApi _api;
 
   @override
   Future<EditorResult> openEditor(CalendarEvent event) => _guard(() async {
-        return editorResultFrom(await _api.openEditor(toPlatformEvent(event, defaultTargetPlatform)));
-      });
+    return editorResultFrom(
+      await _api.openEditor(toPlatformEvent(event, defaultTargetPlatform)),
+    );
+  });
 
   @override
   Future<String> insertEvent(CalendarEvent event) => _guard(() {
-        return _api.insertEvent(toPlatformEvent(event, defaultTargetPlatform));
-      });
+    return _api.insertEvent(toPlatformEvent(event, defaultTargetPlatform));
+  });
 
   @override
   Future<CalendarPermission> permissionStatus() => _guard(() async {
-        return permissionFrom(await _api.permissionStatus());
-      });
+    return permissionFrom(await _api.permissionStatus());
+  });
 
   @override
-  Future<CalendarPermission> requestPermission(CalendarAccess access) => _guard(() async {
+  Future<CalendarPermission> requestPermission(CalendarAccess access) =>
+      _guard(() async {
         return permissionFrom(await _api.requestPermission(accessTo(access)));
       });
 

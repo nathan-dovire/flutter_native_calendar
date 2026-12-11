@@ -12,7 +12,8 @@ import 'results.dart';
 /// );
 /// ```
 class NativeCalendar {
-  static NativeCalendarPlatform get _platform => NativeCalendarPlatform.instance;
+  static NativeCalendarPlatform get _platform =>
+      NativeCalendarPlatform.instance;
 
   /// Opens the system event editor, filled with [event], for the person to
   /// review and save.
@@ -27,7 +28,8 @@ class NativeCalendar {
   /// Throws a [CalendarException] with [CalendarErrorCode.calendarAppUnavailable],
   /// [CalendarErrorCode.editorAlreadyOpen], [CalendarErrorCode.invalidEvent]
   /// or [CalendarErrorCode.missingUsageDescription].
-  static Future<EditorResult> openEditor(CalendarEvent event) => _platform.openEditor(event);
+  static Future<EditorResult> openEditor(CalendarEvent event) =>
+      _platform.openEditor(event);
 
   /// Saves [event] without any UI and returns the new event's identifier
   /// (`EKEvent.eventIdentifier` on iOS, the `Events._ID` on Android).
@@ -35,10 +37,12 @@ class NativeCalendar {
   /// Needs [CalendarPermission.writeOnly] or better; see [requestPermission].
   /// Throws a [CalendarException] when access is missing, when no calendar
   /// accepts events, or when the event is invalid.
-  static Future<String> insertEvent(CalendarEvent event) => _platform.insertEvent(event);
+  static Future<String> insertEvent(CalendarEvent event) =>
+      _platform.insertEvent(event);
 
   /// The calendar access the app has now. Never shows a prompt.
-  static Future<CalendarPermission> permissionStatus() => _platform.permissionStatus();
+  static Future<CalendarPermission> permissionStatus() =>
+      _platform.permissionStatus();
 
   /// Asks the person for calendar access and returns the resulting status.
   ///
@@ -55,8 +59,7 @@ class NativeCalendar {
   /// instead of a crash or a silent denial.
   static Future<CalendarPermission> requestPermission({
     CalendarAccess access = CalendarAccess.writeOnly,
-  }) =>
-      _platform.requestPermission(access);
+  }) => _platform.requestPermission(access);
 
   /// The host OS and version, for example `iOS 27.2`.
   static Future<String?> getPlatformVersion() => _platform.getPlatformVersion();
@@ -105,7 +108,9 @@ class NativeCalendar {
   @Deprecated('Use requestPermission; removed in 2.0')
   static Future<bool> requestCalendarPermissions() async {
     try {
-      return (await requestPermission(access: CalendarAccess.fullAccess)).canWrite;
+      return (await requestPermission(
+        access: CalendarAccess.fullAccess,
+      )).canWrite;
     } on CalendarException catch (error) {
       debugPrint('flutter_native_calendar: $error');
       return false;

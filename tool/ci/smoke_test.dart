@@ -38,17 +38,28 @@ void main() {
             .having(
               (e) => e.code,
               'code',
-              anyOf(CalendarErrorCode.missingUsageDescription, CalendarErrorCode.missingManifestPermission),
+              anyOf(
+                CalendarErrorCode.missingUsageDescription,
+                CalendarErrorCode.missingManifestPermission,
+              ),
             )
             .having((e) => e.details, 'details', isNotNull),
       ),
     );
   });
 
-  testWidgets('insertEvent without access throws a setup error', (tester) async {
+  testWidgets('insertEvent without access throws a setup error', (
+    tester,
+  ) async {
     await expectLater(
       NativeCalendar.insertEvent(event),
-      throwsA(isA<CalendarException>().having((e) => e.code, 'code', isIn(setupErrors))),
+      throwsA(
+        isA<CalendarException>().having(
+          (e) => e.code,
+          'code',
+          isIn(setupErrors),
+        ),
+      ),
     );
   });
 

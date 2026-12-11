@@ -10,7 +10,10 @@ import 'fakes.dart';
 void main() {
   late FakeHostApi api;
   late PigeonNativeCalendar calendar;
-  final event = CalendarEvent(title: 'Review', startDate: DateTime(2027, 3, 4, 9));
+  final event = CalendarEvent(
+    title: 'Review',
+    startDate: DateTime(2027, 3, 4, 9),
+  );
 
   setUp(() {
     api = FakeHostApi();
@@ -38,7 +41,11 @@ void main() {
 
   test('openEditor resolves fields for the current platform', () async {
     // ignore: deprecated_member_use_from_same_package
-    final e = CalendarEvent(title: 'a', startDate: DateTime(2027), iosSettings: const IosEventSettings(alarmMinutes: [9]));
+    final e = CalendarEvent(
+      title: 'a',
+      startDate: DateTime(2027),
+      iosSettings: const IosEventSettings(alarmMinutes: [9]),
+    );
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     await calendar.openEditor(e);
     expect(api.lastEvent?.reminderMinutes, [9]);
@@ -61,7 +68,10 @@ void main() {
 
   test('requestPermission passes the access level', () async {
     api.permission = PlatformPermission.writeOnly;
-    expect(await calendar.requestPermission(CalendarAccess.writeOnly), CalendarPermission.writeOnly);
+    expect(
+      await calendar.requestPermission(CalendarAccess.writeOnly),
+      CalendarPermission.writeOnly,
+    );
     expect(api.lastAccess, PlatformAccess.writeOnly);
     await calendar.requestPermission(CalendarAccess.fullAccess);
     expect(api.lastAccess, PlatformAccess.fullAccess);
@@ -83,8 +93,16 @@ void main() {
         call(),
         throwsA(
           isA<CalendarException>()
-              .having((e) => e.code, 'code', CalendarErrorCode.missingManifestPermission)
-              .having((e) => e.details, 'details', 'android.permission.WRITE_CALENDAR'),
+              .having(
+                (e) => e.code,
+                'code',
+                CalendarErrorCode.missingManifestPermission,
+              )
+              .having(
+                (e) => e.details,
+                'details',
+                'android.permission.WRITE_CALENDAR',
+              ),
         ),
       );
     }

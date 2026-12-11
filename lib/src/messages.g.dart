@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
 Object? _extractReplyValueOrThrow(
-    List<Object?>? replyList,
-    String channelName, {
-    required bool isNullValid,
+  List<Object?>? replyList,
+  String channelName, {
+  required bool isNullValid,
 }) {
   if (replyList == null) {
     throw PlatformException(
@@ -46,8 +46,9 @@ bool _deepEquals(Object? a, Object? b) {
   }
   if (a is List && b is List) {
     return a.length == b.length &&
-        a.indexed
-            .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
+        a.indexed.every(
+          ((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]),
+        );
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) {
@@ -96,53 +97,30 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
-
-enum PlatformEditorResult {
-  saved,
-  canceled,
-  deleted,
-  unknown;
-}
+enum PlatformEditorResult { saved, canceled, deleted, unknown }
 
 enum PlatformPermission {
   notDetermined,
   denied,
   restricted,
   writeOnly,
-  fullAccess;
+  fullAccess,
 }
 
-enum PlatformAccess {
-  writeOnly,
-  fullAccess;
-}
+enum PlatformAccess { writeOnly, fullAccess }
 
-enum PlatformFrequency {
-  daily,
-  weekly,
-  monthly,
-  yearly;
-}
+enum PlatformFrequency { daily, weekly, monthly, yearly }
 
-enum PlatformAvailability {
-  busy,
-  free,
-  tentative,
-  unavailable;
-}
+enum PlatformAvailability { busy, free, tentative, unavailable }
 
 enum PlatformAccessLevel {
   defaultAccess,
   confidential,
   privateAccess,
-  publicAccess;
+  publicAccess,
 }
 
-enum PlatformEventStatus {
-  tentative,
-  confirmed,
-  canceled;
-}
+enum PlatformEventStatus { tentative, confirmed, canceled }
 
 class PlatformLocation {
   PlatformLocation({
@@ -167,18 +145,12 @@ class PlatformLocation {
   double? radius;
 
   List<Object?> _toList() {
-    return <Object?>[
-      title,
-      address,
-      notes,
-      latitude,
-      longitude,
-      radius,
-    ];
+    return <Object?>[title, address, notes, latitude, longitude, radius];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static PlatformLocation decode(Object result) {
     result as List<Object?>;
@@ -201,7 +173,12 @@ class PlatformLocation {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(title, other.title) && _deepEquals(address, other.address) && _deepEquals(notes, other.notes) && _deepEquals(latitude, other.latitude) && _deepEquals(longitude, other.longitude) && _deepEquals(radius, other.radius);
+    return _deepEquals(title, other.title) &&
+        _deepEquals(address, other.address) &&
+        _deepEquals(notes, other.notes) &&
+        _deepEquals(latitude, other.latitude) &&
+        _deepEquals(longitude, other.longitude) &&
+        _deepEquals(radius, other.radius);
   }
 
   @override
@@ -231,16 +208,12 @@ class PlatformRecurrence {
   int? count;
 
   List<Object?> _toList() {
-    return <Object?>[
-      frequency,
-      interval,
-      untilMillis,
-      count,
-    ];
+    return <Object?>[frequency, interval, untilMillis, count];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static PlatformRecurrence decode(Object result) {
     result as List<Object?>;
@@ -261,7 +234,10 @@ class PlatformRecurrence {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(frequency, other.frequency) && _deepEquals(interval, other.interval) && _deepEquals(untilMillis, other.untilMillis) && _deepEquals(count, other.count);
+    return _deepEquals(frequency, other.frequency) &&
+        _deepEquals(interval, other.interval) &&
+        _deepEquals(untilMillis, other.untilMillis) &&
+        _deepEquals(count, other.count);
   }
 
   @override
@@ -350,7 +326,8 @@ class PlatformEvent {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static PlatformEvent decode(Object result) {
     result as List<Object?>;
@@ -383,7 +360,22 @@ class PlatformEvent {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(title, other.title) && _deepEquals(startMillis, other.startMillis) && _deepEquals(endMillis, other.endMillis) && _deepEquals(isAllDay, other.isAllDay) && _deepEquals(reminderMinutes, other.reminderMinutes) && _deepEquals(notes, other.notes) && _deepEquals(location, other.location) && _deepEquals(timeZone, other.timeZone) && _deepEquals(url, other.url) && _deepEquals(recurrence, other.recurrence) && _deepEquals(availability, other.availability) && _deepEquals(androidCalendarId, other.androidCalendarId) && _deepEquals(androidEventColor, other.androidEventColor) && _deepEquals(androidAccessLevel, other.androidAccessLevel) && _deepEquals(androidStatus, other.androidStatus) && _deepEquals(iosCalendarIdentifier, other.iosCalendarIdentifier);
+    return _deepEquals(title, other.title) &&
+        _deepEquals(startMillis, other.startMillis) &&
+        _deepEquals(endMillis, other.endMillis) &&
+        _deepEquals(isAllDay, other.isAllDay) &&
+        _deepEquals(reminderMinutes, other.reminderMinutes) &&
+        _deepEquals(notes, other.notes) &&
+        _deepEquals(location, other.location) &&
+        _deepEquals(timeZone, other.timeZone) &&
+        _deepEquals(url, other.url) &&
+        _deepEquals(recurrence, other.recurrence) &&
+        _deepEquals(availability, other.availability) &&
+        _deepEquals(androidCalendarId, other.androidCalendarId) &&
+        _deepEquals(androidEventColor, other.androidEventColor) &&
+        _deepEquals(androidAccessLevel, other.androidAccessLevel) &&
+        _deepEquals(androidStatus, other.androidStatus) &&
+        _deepEquals(iosCalendarIdentifier, other.iosCalendarIdentifier);
   }
 
   @override
@@ -396,7 +388,6 @@ class PlatformEvent {
   }
 }
 
-
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -404,34 +395,34 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    }    else if (value is PlatformEditorResult) {
+    } else if (value is PlatformEditorResult) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    }    else if (value is PlatformPermission) {
+    } else if (value is PlatformPermission) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    }    else if (value is PlatformAccess) {
+    } else if (value is PlatformAccess) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    }    else if (value is PlatformFrequency) {
+    } else if (value is PlatformFrequency) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    }    else if (value is PlatformAvailability) {
+    } else if (value is PlatformAvailability) {
       buffer.putUint8(133);
       writeValue(buffer, value.index);
-    }    else if (value is PlatformAccessLevel) {
+    } else if (value is PlatformAccessLevel) {
       buffer.putUint8(134);
       writeValue(buffer, value.index);
-    }    else if (value is PlatformEventStatus) {
+    } else if (value is PlatformEventStatus) {
       buffer.putUint8(135);
       writeValue(buffer, value.index);
-    }    else if (value is PlatformLocation) {
+    } else if (value is PlatformLocation) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    }    else if (value is PlatformRecurrence) {
+    } else if (value is PlatformRecurrence) {
       buffer.putUint8(137);
       writeValue(buffer, value.encode());
-    }    else if (value is PlatformEvent) {
+    } else if (value is PlatformEvent) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
     } else {
@@ -480,20 +471,21 @@ class NativeCalendarHostApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   NativeCalendarHostApi({
-      BinaryMessenger? binaryMessenger, 
-      String messageChannelSuffix = '', 
-      })
-      : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) : pigeonVar_binaryMessenger = binaryMessenger,
+       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
+           ? '.$messageChannelSuffix'
+           : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
-
   Future<String> getPlatformVersion() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.flutter_native_calendar.NativeCalendarHostApi.getPlatformVersion$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_native_calendar.NativeCalendarHostApi.getPlatformVersion$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -502,53 +494,57 @@ class NativeCalendarHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as String;
   }
 
   Future<PlatformEditorResult> openEditor(PlatformEvent event) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.flutter_native_calendar.NativeCalendarHostApi.openEditor$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_native_calendar.NativeCalendarHostApi.openEditor$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[event]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[event],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as PlatformEditorResult;
   }
 
   /// Returns the identifier of the new event.
   Future<String> insertEvent(PlatformEvent event) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.flutter_native_calendar.NativeCalendarHostApi.insertEvent$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_native_calendar.NativeCalendarHostApi.insertEvent$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[event]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[event],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as String;
   }
 
   Future<PlatformPermission> permissionStatus() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.flutter_native_calendar.NativeCalendarHostApi.permissionStatus$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_native_calendar.NativeCalendarHostApi.permissionStatus$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -557,29 +553,30 @@ class NativeCalendarHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as PlatformPermission;
   }
 
   Future<PlatformPermission> requestPermission(PlatformAccess access) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.flutter_native_calendar.NativeCalendarHostApi.requestPermission$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_native_calendar.NativeCalendarHostApi.requestPermission$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[access]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[access],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as PlatformPermission;
   }
 }

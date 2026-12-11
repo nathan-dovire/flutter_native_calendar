@@ -35,7 +35,9 @@ class HomeScreen extends StatelessWidget {
           location: 'Blue Bottle, Hayes Valley',
         ),
       );
-      messenger.showSnackBar(SnackBar(content: Text('Editor closed: ${result.name}')));
+      messenger.showSnackBar(
+        SnackBar(content: Text('Editor closed: ${result.name}')),
+      );
     } on CalendarException catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(error.toString())));
     }
