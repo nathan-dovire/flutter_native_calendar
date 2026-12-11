@@ -17,15 +17,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    sourceSets {
-        getByName("main") {
-            java.srcDirs("src/main/kotlin")
-        }
-        getByName("test") {
-            java.srcDirs("src/test/kotlin")
-        }
-    }
-
     defaultConfig {
         // Lower than Flutter's default (24) on purpose, so the plugin never raises an app's minSdk.
         minSdk = 21

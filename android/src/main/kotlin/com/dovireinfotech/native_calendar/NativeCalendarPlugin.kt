@@ -1,437 +1,297 @@
 package com.dovireinfotech.native_calendar
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.CalendarContract
-import androidx.annotation.NonNull
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
+import android.os.Build
+import android.provider.CalendarContract.Calendars
+import android.provider.CalendarContract.Events
+import android.provider.CalendarContract.Reminders
+import android.util.Log
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
-import io.flutter.plugin.common.MethodCall
-import io.flutter.plugin.common.MethodChannel
-import io.flutter.plugin.common.MethodChannel.MethodCallHandler
-import io.flutter.plugin.common.MethodChannel.Result
 import io.flutter.plugin.common.PluginRegistry
-import java.util.*
+import java.util.TimeZone
 
-/** NativeCalendarPlugin */
-class NativeCalendarPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
+class NativeCalendarPlugin :
+    FlutterPlugin,
+    ActivityAware,
+    NativeCalendarHostApi,
     PluginRegistry.RequestPermissionsResultListener {
-    /// The MethodChannel that will the communication between Flutter and native Android
-    ///
-    /// This local reference serves to register the plugin with the Flutter Engine and unregister it
-    /// when the Flutter Engine is detached from the Activity
-    private lateinit var channel: MethodChannel
+
     private var context: Context? = null
-    private var activity: android.app.Activity? = null
-    private var pendingResult: Result? = null
+    private var activityBinding: ActivityPluginBinding? = null
+    private var pendingPermission: ((Result<PlatformPermission>) -> Unit)? = null
 
-    companion object {
-        private const val CALENDAR_PERMISSION_REQUEST_CODE = 1001
+    private companion object {
+        const val TAG = "NativeCalendarPlugin"
+        const val PERMISSION_REQUEST_CODE = 0x4E43
+        const val PREFS = "flutter_native_calendar"
+        const val PREF_REQUESTED = "permission_requested"
+        const val EVENT_MIME_TYPE = "vnd.android.cursor.dir/event"
     }
 
-    override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
-        channel = MethodChannel(flutterPluginBinding.binaryMessenger, "flutter_native_calendar")
-        channel.setMethodCallHandler(this)
-        context = flutterPluginBinding.applicationContext
+    // ------------------------------------------------------------------------------------------------------------------
+
+    override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        context = binding.applicationContext
+        NativeCalendarHostApi.setUp(binding.binaryMessenger, this)
     }
 
-    override fun onMethodCall(call: MethodCall, result: Result) {
-        when (call.method) {
-            "getPlatformVersion" -> {
-                result.success("Android ${android.os.Build.VERSION.RELEASE}")
-            }
-
-            "openCalendarWithEvent" -> {
-                openCalendarWithEvent(call.arguments as Map<String, Any>, result)
-            }
-
-            "addEventToCalendar" -> {
-                addEventToCalendar(call.arguments as Map<String, Any>, result)
-            }
-
-            "hasCalendarPermissions" -> {
-                result.success(hasCalendarPermissions())
-            }
-
-            "requestCalendarPermissions" -> {
-                requestCalendarPermissions(result)
-            }
-
-            else -> {
-                result.notImplemented()
-            }
-        }
+    override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        NativeCalendarHostApi.setUp(binding.binaryMessenger, null)
+        context = null
     }
 
-    private fun openCalendarWithEvent(eventData: Map<String, Any>, result: Result) {
+    override fun onAttachedToActivity(binding: ActivityPluginBinding) = attach(binding)
+
+    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) = attach(binding)
+
+    // A request survives a configuration change: the result reaches the listener on the new binding.
+    override fun onDetachedFromActivityForConfigChanges() = detach()
+
+    override fun onDetachedFromActivity() {
+        detach()
+        completePendingPermission()
+    }
+
+    private fun attach(binding: ActivityPluginBinding) {
+        activityBinding = binding
+        binding.addRequestPermissionsResultListener(this)
+    }
+
+    private fun detach() {
+        activityBinding?.removeRequestPermissionsResultListener(this)
+        activityBinding = null
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------
+
+    override fun getPlatformVersion(): String = "Android ${Build.VERSION.RELEASE}"
+
+    override fun openEditor(event: PlatformEvent, callback: (Result<PlatformEditorResult>) -> Unit) {
+        val ctx = context ?: return callback(notAttached())
         try {
-            // Try the MIME type approach first
-            val intent = Intent(Intent.ACTION_INSERT).apply {
-                type = "vnd.android.cursor.dir/event"
-                
-                // Add basic event data using standard Intent extras
-                addBasicEventDataToIntent(this, eventData)
-                
-                // Handle Android-specific settings for Intent
-                handleAndroidSettingsForIntent(this, eventData)
-            }
-
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            
-            try {
-                activity?.startActivity(intent) ?: context?.startActivity(intent)
-                result.success(true)
-            } catch (e: Exception) {
-                // Fallback to ContentURI approach
-                val fallbackIntent = Intent(Intent.ACTION_INSERT).apply {
-                    data = CalendarContract.Events.CONTENT_URI
-                    addBasicEventDataToIntent(this, eventData)
-                    handleAndroidSettingsForIntent(this, eventData)
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            validateEvent(event, TimeZone.getAvailableIDs().toSet())
+            val intent = Intent(Intent.ACTION_INSERT).setDataAndType(Events.CONTENT_URI, EVENT_MIME_TYPE)
+            for ((key, value) in editorExtras(event, TimeZone.getDefault())) {
+                when (value) {
+                    is String -> intent.putExtra(key, value)
+                    is Long -> intent.putExtra(key, value)
+                    is Int -> intent.putExtra(key, value)
+                    is Boolean -> intent.putExtra(key, value)
                 }
-                
-                activity?.startActivity(fallbackIntent) ?: context?.startActivity(fallbackIntent)
-                result.success(true)
             }
+            if (intent.resolveActivity(ctx.packageManager) == null) {
+                throw calendarError(
+                    ErrorCodes.CALENDAR_APP_UNAVAILABLE,
+                    "No app on this device handles ACTION_INSERT for events.",
+                )
+            }
+            val activity = activityBinding?.activity
+            if (activity != null) {
+                activity.startActivity(intent)
+            } else {
+                ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            // Calendar apps do not report whether the person saved the event.
+            callback(Result.success(PlatformEditorResult.UNKNOWN))
+        } catch (e: ActivityNotFoundException) {
+            callback(Result.failure(calendarError(ErrorCodes.CALENDAR_APP_UNAVAILABLE, e.message ?: "No calendar app.")))
         } catch (e: Exception) {
-            result.success(false)
+            callback(Result.failure(asCalendarError(e)))
         }
     }
 
-    private fun addEventToCalendar(eventData: Map<String, Any>, result: Result) {
-        if (!hasCalendarPermissions()) {
-            result.success(false)
-            return
-        }
-
+    override fun insertEvent(event: PlatformEvent, callback: (Result<String>) -> Unit) {
+        val ctx = context ?: return callback(notAttached())
         try {
-            val values = ContentValues().apply {
-                // Add basic event data
-                addBasicEventDataToContentValues(this, eventData)
-                
-                // Handle Android-specific settings for ContentValues
-                handleAndroidSettingsForContentValues(this, eventData)
+            validateEvent(event, TimeZone.getAvailableIDs().toSet())
+            requireGranted(ctx, Manifest.permission.WRITE_CALENDAR)
+            val calendarId = event.androidCalendarId ?: run {
+                requireGranted(ctx, Manifest.permission.READ_CALENDAR)
+                pickCalendar(queryCalendars(ctx)) ?: throw calendarError(
+                    ErrorCodes.NO_WRITABLE_CALENDAR,
+                    "No visible, synced and writable calendar found.",
+                )
             }
-
-            val uri = context?.contentResolver?.insert(CalendarContract.Events.CONTENT_URI, values)
-
-            // Add reminders if specified
-            if (uri != null) {
-                handleRemindersForDirectInsert(uri, eventData)
-            }
-
-            result.success(uri != null)
+            val uri = ctx.contentResolver.insert(
+                Events.CONTENT_URI,
+                contentValuesOf(eventValues(event, calendarId, TimeZone.getDefault())),
+            ) ?: throw calendarError(ErrorCodes.UNKNOWN, "The calendar provider did not insert the event.")
+            val eventId = ContentUris.parseId(uri)
+            insertReminders(ctx, eventId, event.reminderMinutes)
+            callback(Result.success(eventId.toString()))
         } catch (e: Exception) {
-            result.success(false)
+            callback(Result.failure(asCalendarError(e)))
         }
     }
 
-    private fun hasCalendarPermissions(): Boolean {
-        return context?.let {
-            ContextCompat.checkSelfPermission(
-                it,
-                Manifest.permission.WRITE_CALENDAR
-            ) == PackageManager.PERMISSION_GRANTED &&
-                    ContextCompat.checkSelfPermission(
-                        it,
-                        Manifest.permission.READ_CALENDAR
-                    ) == PackageManager.PERMISSION_GRANTED
-        } ?: false
+    // ------------------------------------------------------------------------------------------------------------------
+
+    override fun permissionStatus(): PlatformPermission {
+        val ctx = context ?: return PlatformPermission.NOT_DETERMINED
+        val write = isGranted(ctx, Manifest.permission.WRITE_CALENDAR)
+        val read = isGranted(ctx, Manifest.permission.READ_CALENDAR)
+        return when {
+            write && read -> PlatformPermission.FULL_ACCESS
+            write -> PlatformPermission.WRITE_ONLY
+            wasRequested(ctx) -> PlatformPermission.DENIED
+            else -> PlatformPermission.NOT_DETERMINED
+        }
     }
 
-    private fun requestCalendarPermissions(result: Result) {
-        if (activity == null) {
-            result.success(false)
-            return
+    override fun requestPermission(access: PlatformAccess, callback: (Result<PlatformPermission>) -> Unit) {
+        val ctx = context ?: return callback(notAttached())
+        val declared = declaredPermissions(ctx)
+        val needed = mutableListOf(Manifest.permission.WRITE_CALENDAR)
+        // READ_CALENDAR lets an insert pick a calendar, so a write-only request asks for it when the app declares it.
+        if (access == PlatformAccess.FULL_ACCESS || Manifest.permission.READ_CALENDAR in declared) {
+            needed += Manifest.permission.READ_CALENDAR
         }
-
-        pendingResult = result
-        ActivityCompat.requestPermissions(
-            activity!!,
-            arrayOf(Manifest.permission.WRITE_CALENDAR, Manifest.permission.READ_CALENDAR),
-            CALENDAR_PERMISSION_REQUEST_CODE
+        needed.firstOrNull { it !in declared }?.let {
+            return callback(Result.failure(missingManifestPermission(it)))
+        }
+        if (needed.all { isGranted(ctx, it) } || Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return callback(Result.success(permissionStatus()))
+        }
+        if (pendingPermission != null) {
+            return callback(
+                Result.failure(calendarError(ErrorCodes.REQUEST_IN_PROGRESS, "A permission request is already open.")),
+            )
+        }
+        val activity = activityBinding?.activity ?: return callback(
+            Result.failure(calendarError(ErrorCodes.UNKNOWN, "A permission request needs a foreground activity.")),
         )
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(PREF_REQUESTED, true).apply()
+        pendingPermission = callback
+        activity.requestPermissions(needed.toTypedArray(), PERMISSION_REQUEST_CODE)
     }
 
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
-        grantResults: IntArray
+        grantResults: IntArray,
     ): Boolean {
-        if (requestCode == CALENDAR_PERMISSION_REQUEST_CODE) {
-            val granted = grantResults.isNotEmpty() &&
-                    grantResults.all { it == PackageManager.PERMISSION_GRANTED }
-            pendingResult?.success(granted)
-            pendingResult = null
-            return true
-        }
-        return false
+        if (requestCode != PERMISSION_REQUEST_CODE) return false
+        completePendingPermission()
+        return true
     }
 
-    private fun findPrimaryCalendarId(): Int {
-        try {
-            val projection = arrayOf(
-                CalendarContract.Calendars._ID,
-                CalendarContract.Calendars.IS_PRIMARY,
-                CalendarContract.Calendars.ACCOUNT_NAME,
-                CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL,
-                CalendarContract.Calendars.CALENDAR_DISPLAY_NAME
-            )
-
-            val cursor = context?.contentResolver?.query(
-                CalendarContract.Calendars.CONTENT_URI,
-                projection,
-                "${CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL} >= ${CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR}",
-                null,
-                "${CalendarContract.Calendars.IS_PRIMARY} DESC"
-            )
-
-            cursor?.use {
-                while (it.moveToNext()) {
-                    val id = it.getInt(it.getColumnIndexOrThrow(CalendarContract.Calendars._ID))
-                    val isPrimary =
-                        it.getInt(it.getColumnIndexOrThrow(CalendarContract.Calendars.IS_PRIMARY))
-                    val account =
-                        it.getString(it.getColumnIndexOrThrow(CalendarContract.Calendars.ACCOUNT_NAME))
-                    val accessLevel =
-                        it.getInt(it.getColumnIndexOrThrow(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL))
-                    val displayName =
-                        it.getString(it.getColumnIndexOrThrow(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME))
-
-                    if (it.position == 0) { // First calendar (primary)
-                        return id
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            // Silently handle exception
-        }
-
-        return 1 // Fallback to calendar ID 1
+    private fun completePendingPermission() {
+        val callback = pendingPermission ?: return
+        pendingPermission = null
+        callback(Result.success(permissionStatus()))
     }
 
-    // Helper methods for common functionality
-    private fun addBasicEventDataToIntent(intent: Intent, eventData: Map<String, Any>) {
-        intent.putExtra(CalendarContract.Events.TITLE, eventData["title"] as String)
+    // ------------------------------------------------------------------------------------------------------------------
 
-        eventData["description"]?.let {
-            intent.putExtra(CalendarContract.Events.DESCRIPTION, it as String)
-        }
-
-        // Handle location (can be string or structured location object)
-        eventData["location"]?.let { locationData ->
-            val locationString = formatLocationForAndroid(locationData)
-            intent.putExtra(CalendarContract.Events.EVENT_LOCATION, locationString)
-        }
-
-        val startDate = eventData["startDate"] as Long
-        intent.putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, startDate)
-
-        eventData["endDate"]?.let {
-            intent.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, it as Long)
-        }
-
-        val isAllDay = eventData["isAllDay"] as? Boolean ?: false
-        intent.putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, isAllDay)
-
-        eventData["timeZone"]?.let {
-            intent.putExtra(CalendarContract.Events.EVENT_TIMEZONE, it as String)
-        }
-    }
-
-    private fun addBasicEventDataToContentValues(values: ContentValues, eventData: Map<String, Any>) {
-        values.put(CalendarContract.Events.DTSTART, eventData["startDate"] as Long)
-        eventData["endDate"]?.let {
-            values.put(CalendarContract.Events.DTEND, it as Long)
-        }
-        values.put(CalendarContract.Events.TITLE, eventData["title"] as String)
-        eventData["description"]?.let {
-            values.put(CalendarContract.Events.DESCRIPTION, it as String)
-        }
-
-        // Handle location (can be string or structured location object)
-        eventData["location"]?.let { locationData ->
-            val locationString = formatLocationForAndroid(locationData)
-            values.put(CalendarContract.Events.EVENT_LOCATION, locationString)
-        }
-
-        val isAllDay = eventData["isAllDay"] as? Boolean ?: false
-        values.put(CalendarContract.Events.ALL_DAY, if (isAllDay) 1 else 0)
-
-        eventData["timeZone"]?.let {
-            values.put(CalendarContract.Events.EVENT_TIMEZONE, it as String)
-        } ?: values.put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().id)
-    }
-
-    private fun handleAndroidSettingsForIntent(intent: Intent, eventData: Map<String, Any>) {
-        val androidSettings = eventData["androidSettings"] as? Map<String, Any>
-
-        androidSettings?.let { settings ->
-            // Note: For Intent.ACTION_INSERT, we can only use standard Calendar extras
-            // Custom settings like calendarId, eventStatus, visibility are not supported via Intent
-            // The calendar app will use its own defaults for these
-            
-            // Handle reminders - Android Calendar app supports this via Intent extras
-            handleRemindersForIntent(intent, settings)
-        }
-    }
-
-    private fun handleAndroidSettingsForContentValues(values: ContentValues, eventData: Map<String, Any>) {
-        val androidSettings = eventData["androidSettings"] as? Map<String, Any>
-        val calendarId = androidSettings?.get("calendarId") as? Int ?: findPrimaryCalendarId()
-        values.put(CalendarContract.Events.CALENDAR_ID, calendarId)
-
-        // Set event status
-        val eventStatus = androidSettings?.get("eventStatus") as? Int ?: 1
-        values.put(CalendarContract.Events.STATUS, eventStatus)
-
-        // Set visibility
-        val visibility = androidSettings?.get("visibility") as? Int ?: 0
-        values.put(CalendarContract.Events.ACCESS_LEVEL, visibility)
-
-        // Set color if provided
-        androidSettings?.get("eventColor")?.let {
-            values.put(CalendarContract.Events.EVENT_COLOR, it as Int)
-        }
-    }
-
-    private fun handleRemindersForIntent(intent: Intent, settings: Map<String, Any>) {
-        val hasAlarm = settings["hasAlarm"] as? Boolean ?: true
-        if (hasAlarm) {
-            val reminderMinutes = settings["reminderMinutes"] as? List<*> ?: listOf(15)
-
-            // For Intent.ACTION_INSERT, most calendar apps ignore custom reminder times
-            // and use their own defaults. We'll try the available Intent extras but
-            // the user will need to manually adjust reminders in the calendar app.
-            if (reminderMinutes.isNotEmpty()) {
-                val firstReminder = parseReminderMinutes(reminderMinutes[0])
-                
-                // Try setting hasAlarm extra (limited support across calendar apps)
-                intent.putExtra("hasAlarm", true)
-                
-                // Some calendar apps might respect these extras (very limited support)
-                intent.putExtra("reminderMinutes", firstReminder)
-            }
+    private fun isGranted(ctx: Context, permission: String): Boolean =
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            permission in declaredPermissions(ctx)
         } else {
-            intent.putExtra("hasAlarm", false)
+            ctx.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
         }
+
+    private fun requireGranted(ctx: Context, permission: String) {
+        if (isGranted(ctx, permission)) return
+        if (permission !in declaredPermissions(ctx)) throw missingManifestPermission(permission)
+        throw calendarError(
+            ErrorCodes.PERMISSION_DENIED,
+            "$permission is not granted. Call requestPermission() first.",
+            permission,
+        )
     }
 
-    private fun handleRemindersForDirectInsert(uri: Uri, eventData: Map<String, Any>) {
-        try {
-            val androidSettings = eventData["androidSettings"] as? Map<String, Any>
-            val hasAlarm = androidSettings?.get("hasAlarm") as? Boolean ?: true
+    private fun declaredPermissions(ctx: Context): Set<String> {
+        val pm = ctx.packageManager
+        val info: PackageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(
+                ctx.packageName,
+                PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()),
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(ctx.packageName, PackageManager.GET_PERMISSIONS)
+        }
+        return info.requestedPermissions?.toSet() ?: emptySet()
+    }
 
-            if (hasAlarm) {
-                val reminderMinutes = androidSettings?.get("reminderMinutes") as? List<*> ?: listOf(15)
-                val eventId = uri.lastPathSegment?.toLongOrNull()
+    private fun wasRequested(ctx: Context): Boolean =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(PREF_REQUESTED, false)
 
-                if (eventId != null) {
-                    for (minutesObj in reminderMinutes) {
-                        val minutes = parseReminderMinutes(minutesObj)
+    private fun missingManifestPermission(permission: String) = calendarError(
+        ErrorCodes.MISSING_MANIFEST_PERMISSION,
+        "Add <uses-permission android:name=\"$permission\" /> to android/app/src/main/AndroidManifest.xml.",
+        permission,
+    )
 
-                        val reminderValues = ContentValues().apply {
-                            put(CalendarContract.Reminders.EVENT_ID, eventId)
-                            put(CalendarContract.Reminders.MINUTES, minutes)
-                            put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT)
-                        }
+    // ------------------------------------------------------------------------------------------------------------------
 
-                        context?.contentResolver?.insert(
-                            CalendarContract.Reminders.CONTENT_URI,
-                            reminderValues
-                        )
-                    }
-                }
+    private fun queryCalendars(ctx: Context): List<CalendarRow> {
+        val projection = arrayOf(
+            Calendars._ID,
+            Calendars.VISIBLE,
+            Calendars.IS_PRIMARY,
+            Calendars.SYNC_EVENTS,
+            Calendars.CALENDAR_ACCESS_LEVEL,
+        )
+        val rows = mutableListOf<CalendarRow>()
+        ctx.contentResolver.query(Calendars.CONTENT_URI, projection, null, null, null)?.use { cursor ->
+            while (cursor.moveToNext()) {
+                rows += CalendarRow(
+                    id = cursor.getLong(0),
+                    visible = cursor.getInt(1) == 1,
+                    isPrimary = !cursor.isNull(2) && cursor.getInt(2) == 1,
+                    syncEvents = cursor.getInt(3) == 1,
+                    accessLevel = cursor.getInt(4),
+                )
             }
-        } catch (e: Exception) {
-            // Log reminder creation failure but don't fail the entire event creation
         }
+        return rows
     }
 
-    private fun parseReminderMinutes(minutesObj: Any?): Int {
-        return when (minutesObj) {
-            is Int -> minutesObj
-            is Double -> minutesObj.toInt()
-            is String -> minutesObj.toIntOrNull() ?: 15
-            else -> 15
-        }
-    }
-
-    private fun formatLocationForAndroid(locationData: Any): String {
-        return when (locationData) {
-            is String -> locationData
-            is Map<*, *> -> {
-                val locationMap = locationData as Map<String, Any>
-                val parts = mutableListOf<String>()
-
-                // Add title
-                locationMap["title"]?.let { title ->
-                    parts.add(title as String)
-                }
-
-                // Add address if available
-                locationMap["address"]?.let { address ->
-                    val addressStr = address as String
-                    if (addressStr.isNotEmpty()) {
-                        parts.add(addressStr)
-                    }
-                }
-
-                // Add coordinates if available
-                val latitude = locationMap["latitude"] as? Double
-                val longitude = locationMap["longitude"] as? Double
-                if (latitude != null && longitude != null) {
-                    parts.add(
-                        "Coordinates: ${
-                            String.format(
-                                "%.6f",
-                                latitude
-                            )
-                        }, ${String.format("%.6f", longitude)}"
-                    )
-                }
-
-                // Add notes if available
-                locationMap["notes"]?.let { notes ->
-                    val notesStr = notes as String
-                    if (notesStr.isNotEmpty()) {
-                        parts.add(notesStr)
-                    }
-                }
-
-                parts.joinToString("\n")
+    private fun insertReminders(ctx: Context, eventId: Long, minutes: List<Long>) {
+        for (minute in minutes) {
+            val values = ContentValues().apply {
+                put(Reminders.EVENT_ID, eventId)
+                put(Reminders.MINUTES, minute.toInt())
+                put(Reminders.METHOD, Reminders.METHOD_ALERT)
             }
-
-            else -> locationData.toString()
+            // The event exists at this point, so a failed reminder must not turn the insert into an error.
+            try {
+                ctx.contentResolver.insert(Reminders.CONTENT_URI, values)
+            } catch (e: Exception) {
+                Log.w(TAG, "Event $eventId was created, but a $minute-minute reminder failed.", e)
+            }
         }
     }
 
-    override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        channel.setMethodCallHandler(null)
+    private fun contentValuesOf(map: Map<String, Any>) = ContentValues().apply {
+        for ((key, value) in map) {
+            when (value) {
+                is String -> put(key, value)
+                is Long -> put(key, value)
+                is Int -> put(key, value)
+            }
+        }
     }
 
-    override fun onAttachedToActivity(binding: ActivityPluginBinding) {
-        activity = binding.activity
-        binding.addRequestPermissionsResultListener(this)
+    private fun asCalendarError(e: Exception): CalendarFlutterError = when (e) {
+        is CalendarFlutterError -> e
+        is SecurityException -> calendarError(ErrorCodes.PERMISSION_DENIED, e.message ?: "Calendar access denied.")
+        is IllegalArgumentException ->
+            calendarError(ErrorCodes.INVALID_EVENT, e.message ?: "The calendar provider rejected the event.")
+        else -> calendarError(ErrorCodes.UNKNOWN, e.message ?: e.javaClass.name)
     }
 
-    override fun onDetachedFromActivityForConfigChanges() {
-        activity = null
-    }
-
-    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
-        activity = binding.activity
-        binding.addRequestPermissionsResultListener(this)
-    }
-
-    override fun onDetachedFromActivity() {
-        activity = null
-    }
+    private fun notAttached() = Result.failure<Nothing>(
+        calendarError(ErrorCodes.UNKNOWN, "The plugin is not attached to a Flutter engine."),
+    )
 }
