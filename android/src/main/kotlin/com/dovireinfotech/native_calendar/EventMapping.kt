@@ -3,6 +3,7 @@ package com.dovireinfotech.native_calendar
 import android.provider.CalendarContract
 import java.util.Calendar
 import java.util.GregorianCalendar
+import java.util.Locale
 import java.util.TimeZone
 
 /**
@@ -123,7 +124,10 @@ internal object EventMapping {
             val latitude = (locationData["latitude"] as? Number)?.toDouble()
             val longitude = (locationData["longitude"] as? Number)?.toDouble()
             if (latitude != null && longitude != null) {
-                parts.add("Coordinates: ${String.format("%.6f", latitude)}, ${String.format("%.6f", longitude)}")
+                // Locale.ROOT: a decimal comma would make "48,123456, 11,123456" unreadable.
+                val lat = String.format(Locale.ROOT, "%.6f", latitude)
+                val lng = String.format(Locale.ROOT, "%.6f", longitude)
+                parts.add("Coordinates: $lat, $lng")
             }
             (locationData["notes"] as? String)?.takeIf { it.isNotEmpty() }?.let { parts.add(it) }
             parts.joinToString("\n")

@@ -4,6 +4,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.Locale
 import java.util.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -253,5 +254,19 @@ internal class EventMappingTest {
             mapOf("title" to "HQ", "address" to "", "latitude" to null, "longitude" to null, "notes" to "Gate 2")
         )
         assertEquals("HQ\nGate 2", text)
+    }
+
+    @Test
+    fun coordinatesUseADecimalPointInEveryLocale() {
+        val saved = Locale.getDefault()
+        Locale.setDefault(Locale.GERMANY)
+        try {
+            val text = EventMapping.formatLocation(
+                mapOf("title" to "HQ", "latitude" to 48.1234561, "longitude" to 11.5)
+            )
+            assertEquals("HQ\nCoordinates: 48.123456, 11.500000", text)
+        } finally {
+            Locale.setDefault(saved)
+        }
     }
 }
