@@ -187,10 +187,13 @@ and links to EventKit and EventKitUI.
 ## Contributing
 
 The channel code is generated with [Pigeon](https://pub.dev/packages/pigeon).
-After a change to `pigeons/messages.dart`, regenerate and commit the output:
+After a change to `pigeons/messages.dart`, regenerate, format (Pigeon's Dart
+output does not match `dart format`, and pub.dev scores formatting) and commit
+the output:
 
 ```sh
 dart run pigeon --input pigeons/messages.dart
+dart format lib/src/messages.g.dart
 ```
 
 Run `flutter analyze` and `flutter test` at the root. Kotlin unit tests run
