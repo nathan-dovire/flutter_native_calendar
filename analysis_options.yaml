@@ -1,4 +1,12 @@
 include: package:flutter_lints/flutter.yaml
 
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    # Sources copied into a generated app by tool/ci/make_app.sh and analyzed there.
+    - tool/ci/**
+
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options
