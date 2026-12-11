@@ -1,9 +1,9 @@
 name: flutter_native_calendar
 description: A Flutter plugin to add events to native calendar on Android and iOS.
 version: 0.3.1
-homepage: https://github.com/Dovire/flutter_native_calendar
-repository: https://github.com/Dovire/flutter_native_calendar
-issue_tracker: https://github.com/Dovire/flutter_native_calendar/issues
+homepage: https://github.com/dovire/flutter_native_calendar
+repository: https://github.com/dovire/flutter_native_calendar
+issue_tracker: https://github.com/dovire/flutter_native_calendar/issues
 
 environment:
   sdk: ^3.6.0

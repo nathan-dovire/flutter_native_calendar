@@ -10,7 +10,7 @@ Pod::Spec.new do |s|
 A Flutter plugin that provides native calendar integration for Android and iOS platforms. 
 Allows you to add events, reminders and interact with the device's native calendar applications.
                        DESC
-  s.homepage         = 'https://github.com/Dovire/flutter_native_calendar'
+  s.homepage         = 'https://github.com/dovire/flutter_native_calendar'
   s.license          = { :file => '../LICENSE' }
   s.author           = { 'Nathan Gill' => 'nathan.gill@dovireinfotech.com' }
   s.source           = { :path => '.' }
