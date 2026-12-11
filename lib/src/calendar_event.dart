@@ -69,9 +69,10 @@ class CalendarEvent {
 
   /// Alerts before the start, for example `Duration(minutes: 15)`.
   ///
-  /// Rounded down to whole minutes. Empty means no alerts. The Android
-  /// editor ignores this list: calendar apps take no reminders from an
-  /// intent. [NativeCalendar.insertEvent] applies it on both platforms.
+  /// Rounded down to whole minutes. Empty adds no alerts, but the calendar's
+  /// own default alert may still apply. The Android editor ignores this
+  /// list: calendar apps take no reminders from an intent.
+  /// [NativeCalendar.insertEvent] applies it on both platforms.
   final List<Duration> reminders;
 
   /// How the event repeats, or `null` for a single event.

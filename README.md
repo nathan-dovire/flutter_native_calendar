@@ -99,7 +99,7 @@ No ProGuard rules are needed; the plugin ships its own.
 | `location` | `String` or `EventLocation` | Coordinates become a Maps location on iOS. |
 | `timeZone` | `String?` | IANA name, for example `Europe/Berlin`. Timed events only. |
 | `url` | `String?` | iOS only. |
-| `reminders` | `List<Duration>` | Alerts before the start. Empty means none. |
+| `reminders` | `List<Duration>` | Alerts before the start. Empty adds none; the calendar's own default alert may still apply. |
 | `recurrence` | `RecurrenceRule?` | Frequency, interval, and `until` or `count`. |
 | `availability` | `EventAvailability?` | busy, free, tentative, unavailable (busy on Android). |
 | `androidSettings` | `AndroidEventSettings?` | `calendarId`, `eventColor`, `accessLevel`, `status`. |
