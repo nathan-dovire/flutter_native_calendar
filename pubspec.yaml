@@ -3,9 +3,9 @@ description: >-
   Add events to the device calendar on Android and iOS. Open the system editor
   with no setup, or insert events directly with typed results and errors.
 version: 1.0.0-dev.1
-homepage: https://github.com/Dovire/flutter_native_calendar
-repository: https://github.com/Dovire/flutter_native_calendar
-issue_tracker: https://github.com/Dovire/flutter_native_calendar/issues
+homepage: https://github.com/dovire/flutter_native_calendar
+repository: https://github.com/dovire/flutter_native_calendar
+issue_tracker: https://github.com/dovire/flutter_native_calendar/issues
 topics:
   - calendar
   - eventkit

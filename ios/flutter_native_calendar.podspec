@@ -10,7 +10,7 @@ Pod::Spec.new do |s|
 Opens the system event editor or inserts events directly with EventKit, with
 typed results and errors.
                        DESC
-  s.homepage         = 'https://github.com/Dovire/flutter_native_calendar'
+  s.homepage         = 'https://github.com/dovire/flutter_native_calendar'
   s.license          = { :file => '../LICENSE' }
   s.author           = { 'Nathan Gill' => 'nathan.gill@dovireinfotech.com' }
   s.source           = { :path => '.' }
