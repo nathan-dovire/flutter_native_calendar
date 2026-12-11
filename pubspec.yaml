@@ -12,6 +12,13 @@ topics:
   - events
   - android
   - ios
+screenshots:
+  - description: The example app opens the system editor with one button, no permission needed.
+    path: doc/screenshots/home.png
+  - description: The iOS event editor, filled by openEditor, on iOS 26.
+    path: doc/screenshots/editor.png
+  - description: The full demo with reminders, recurrence, availability and permissions.
+    path: doc/screenshots/demo.png
 
 environment:
   sdk: ^3.12.0
