@@ -4,7 +4,6 @@ on:
   push:
     branches: [develop, main, "release/**"]
   pull_request:
-  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -12,10 +11,10 @@ concurrency:
 
 # Two tiers. A pull request runs the quick set: analyze + test on the floor, the latest
 # line and beta, lower bounds, Android builds on the floor and the latest line, and one
-# iOS build. A push to release/** (every merge) and a manual run get the full set: every
-# stable line from the floor (Dart 3.6 / Flutter 3.27) to the current one, and the
-# emulator and simulator tests. The weekly schedule lives on develop (the 1.x line).
-# Raise FLOOR and the matrices together when the floor in pubspec.yaml changes.
+# iOS build. A push to release/** (every merge) gets the full set: every stable line
+# from the floor (Dart 3.6 / Flutter 3.27) to the current one, and the emulator and
+# simulator tests. Raise FLOOR and the matrices together when the floor in pubspec.yaml
+# changes.
 env:
   FLOOR: 3.27.x
 
