@@ -1,433 +1,202 @@
-# Flutter Native Calendar
+# flutter_native_calendar
 
-A Flutter plugin to add events to native calendar on Android and iOS with rich platform-specific settings and features.
+Add events to the device calendar on Android and iOS. Open the system event
+editor with no setup, or insert events directly with typed results and errors.
 
-## Features
+## Quick start
 
-- ✅ Open native calendar app with pre-filled event details
-- ✅ Add events directly to calendar (with permissions)
-- ✅ Request and check calendar permissions
-- ✅ Platform-specific settings for Android and iOS
-- ✅ Support for reminders, alarms, and advanced calendar features
-- ✅ All-day events support
-- ✅ Timezone support
-- ✅ Structured location support with GPS coordinates and addresses
+```dart
+import 'package:flutter_native_calendar/flutter_native_calendar.dart';
 
-## Installation
-
-Add this to your package's `pubspec.yaml` file:
-
-```yaml
-dependencies:
-  flutter_native_calendar: ^0.3.0
+await NativeCalendar.openEditor(CalendarEvent(title: 'Dentist', startDate: DateTime(2027, 3, 4, 9)));
 ```
 
-Then run:
+That is all. The editor needs no permission, no `Info.plist` key and no
+manifest entry on Android and on iOS 17+. The person reviews the event and
+saves it to the calendar they choose.
 
-```bash
-flutter pub get
+## Versions
+
+pub picks the newest version whose SDK constraint matches your Flutter SDK.
+
+| Line | Flutter | Dart | iOS | Android | iOS packaging |
+|---|---|---|---|---|---|
+| 1.x | 3.44+ | 3.12+ | 13+ | API 21+ | Swift Package Manager and CocoaPods |
+| 0.3.x | 3.27+ | 3.6+ | 12+ | API 21+ | CocoaPods |
+
+The 0.3.x line gets bug fixes for 12 months after 1.0.0.
+
+## Setup for direct insert
+
+Skip this section if you only use `openEditor`.
+
+`insertEvent` saves an event without any UI and needs calendar access.
+
+```dart
+final permission = await NativeCalendar.requestPermission(); // write-only by default
+if (permission.canWrite) {
+  final id = await NativeCalendar.insertEvent(
+    CalendarEvent(
+      title: 'Standup',
+      startDate: DateTime(2027, 3, 4, 9, 30),
+      reminders: const [Duration(minutes: 10)],
+      recurrence: const RecurrenceRule(frequency: RecurrenceFrequency.weekly, count: 10),
+    ),
+  );
+}
 ```
 
-## Platform Setup
+### iOS
 
-### Android Setup
+Add the keys for the access you request to `ios/Runner/Info.plist`:
 
-#### 1. Add Permissions
-
-Add the following permissions to your `android/app/src/main/AndroidManifest.xml`:
+| Key | Needed when |
+|---|---|
+| `NSCalendarsWriteOnlyAccessUsageDescription` | iOS 17+, `requestPermission()` (write-only, the default) |
+| `NSCalendarsFullAccessUsageDescription` | iOS 17+, `requestPermission(access: CalendarAccess.fullAccess)` |
+| `NSCalendarsUsageDescription` | iOS 13 to 16, for both access levels and for `openEditor` |
+| `NSContactsUsageDescription` | iOS 13 to 16, recommended: the editor may show contact names |
 
 ```xml
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    
-    <!-- Calendar permissions -->
-    <uses-permission android:name="android.permission.READ_CALENDAR" />
-    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
-    
-    <application>
-        <!-- Your app configuration -->
-    </application>
-</manifest>
+<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+<string>Adds the events you book to your calendar.</string>
+<key>NSCalendarsUsageDescription</key>
+<string>Adds the events you book to your calendar.</string>
 ```
 
-#### 2. ProGuard Rules (if using code obfuscation)
+With write-only access, iOS saves the event to the person's default calendar
+and `IosEventSettings.calendarIdentifier` is ignored. Ask for full access only
+when you need to pick the calendar.
 
-Add the following rules to your `android/app/proguard-rules.pro`:
+If a key is missing, the plugin throws `missingUsageDescription` and names
+the key, instead of letting iOS end the app.
 
-```pro
-# Keep calendar provider classes
--keep class android.provider.CalendarContract** { *; }
--keep class android.content.ContentValues { *; }
+### Android
 
-# Keep plugin classes
--keep class com.dovireinfotech.native_calendar.** { *; }
-```
-#### 3. Minimum SDK Version
-
-Ensure your `android/app/build.gradle` has minimum SDK version 19 or higher:
-
-```gradle
-android {
-    compileSdkVersion 34
-    
-    defaultConfig {
-        minSdkVersion 19  // Minimum required for calendar features
-        targetSdkVersion 34
-        // ... other configurations
-    }
-}
-```
-
-### iOS Setup
-
-#### 1. Add Privacy Usage Descriptions
-
-Add the following to your `ios/Runner/Info.plist`:
+Add the permissions to `android/app/src/main/AndroidManifest.xml`:
 
 ```xml
-<dict>
-    <!-- Existing keys... -->
-    
-    <!-- Calendar access (required) -->
-    <key>NSCalendarsUsageDescription</key>
-    <string>Access most functions for calendar viewing and editing.</string>
-
-    <!-- iOS 17+: Full Calendar access -->
-    <key>NSCalendarsFullAccessUsageDescription</key>
-    <string>Access most functions for calendar viewing and editing.</string>
-
-    <!-- Optional: If you want to access reminders as well -->
-    <key>NSRemindersUsageDescription</key>
-    <string>This app needs access to reminders to manage calendar events.</string>
-</dict>
+<uses-permission android:name="android.permission.WRITE_CALENDAR" />
+<uses-permission android:name="android.permission.READ_CALENDAR" />
 ```
 
-Note: This plugin uses Swift on iOS. There is a known issue when adding a Swift-based plugin to an Objective‑C project. If you encounter build issues, see Flutter’s guidance on integrating Swift plugins into Objective‑C apps and apply the suggested workarounds.
-
-#### 2. Minimum iOS Version
-
-Ensure your `ios/Podfile` targets iOS 12.0 or higher:
-
-```ruby
-platform :ios, '12.0'
-```
-
-#### 3. EventKit Framework
-
-The plugin automatically includes EventKit framework, but you can verify it's included in your `ios/Runner.xcodeproj`:
-
-1. Open `ios/Runner.xcworkspace` in Xcode
-2. Select your target
-3. Go to "Build Phases" → "Link Binary With Libraries"
-4. Ensure `EventKit.framework` and `EventKitUI.framework` are listed
-
-## Usage
-
-### Basic Example
-
-```dart
-import 'package:flutter_native_calendar/native_calendar.dart';
-
-// Create a simple event
-final event = CalendarEvent(
-  title: 'Team Meeting',
-  startDate: DateTime.now().add(Duration(hours: 1)),
-  endDate: DateTime.now().add(Duration(hours: 2)),
-  description: 'Discuss project progress and next steps',
-  location: 'Conference Room A', // Simple string location
-);
-
-// Option 1: Open calendar app with pre-filled event (recommended)
-// Note: On Android, custom reminders may not be respected - calendar app uses its defaults
-bool success = await NativeCalendar.openCalendarWithEvent(event);
-if (success) {
-  print('Calendar opened successfully');
-} else {
-  print('Failed to open calendar');
-}
-
-// Option 2: Add event directly to calendar (requires permissions)
-// Note: This method supports precise reminder control on all platforms
-bool hasPermissions = await NativeCalendar.hasCalendarPermissions();
-if (!hasPermissions) {
-  hasPermissions = await NativeCalendar.requestCalendarPermissions();
-}
-
-if (hasPermissions) {
-  bool eventAdded = await NativeCalendar.addEventToCalendar(event);
-  if (eventAdded) {
-    print('Event added successfully');
-  }
-}
-```
-
-### Structured Location Example
-
-```dart
-import 'package:flutter_native_calendar/native_calendar.dart';
-
-// Create event with structured location data
-final event = CalendarEvent(
-  title: 'Business Meeting',
-  startDate: DateTime.now().add(Duration(hours: 2)),
-  endDate: DateTime.now().add(Duration(hours: 3)),
-  description: 'Important client meeting',
-  location: EventLocation.withCoordinates(
-    title: 'Corporate Headquarters',
-    address: '123 Business Ave, Suite 500, New York, NY 10001',
-    latitude: 40.7128,
-    longitude: -74.0060,
-    radius: 100.0, // 100 meter radius for geofencing
-    notes: 'Use the main entrance, ask for visitor pass',
-  ),
-);
-
-await NativeCalendar.openCalendarWithEvent(event);
-```
-
-### Advanced Example with Platform-Specific Settings
-
-```dart
-import 'package:flutter_native_calendar/native_calendar.dart';
-
-// Create event with platform-specific settings
-final event = CalendarEvent(
-  title: 'Important Business Meeting',
-  startDate: DateTime.now().add(Duration(days: 1)),
-  endDate: DateTime.now().add(Duration(days: 1, hours: 2)),
-  description: 'Quarterly review meeting',
-  location: 'Board Room, 15th Floor',
-  timeZone: 'America/New_York',
-  url: 'https://zoom.us/j/123456789',
-  
-  // Android-specific settings
-  androidSettings: AndroidEventSettings(
-    reminderMinutes: [15, 60], // 15 minutes and 1 hour before
-    eventStatus: 1, // confirmed
-    visibility: 2, // private
-    hasAlarm: true,
-  ),
-  
-  // iOS-specific settings
-  iosSettings: IosEventSettings(
-    alarmMinutes: [15, 60], // 15 minutes and 1 hour before (max 2 on iOS)
-    availability: 1, // busy
-    priority: 1, // high priority
-  ),
-);
-
-// Add to calendar - ensures precise reminder control
-// Note: Use addEventToCalendar() for exact reminder times, 
-// or openCalendarWithEvent() for user-controlled creation
-bool success = await NativeCalendar.addEventToCalendar(event);
-```
-
-### Recurring Event Example
-
-```dart
-import 'package:flutter_native_calendar/native_calendar.dart';
-
-// Create a recurring event
-final recurringEvent = CalendarEvent(
-  title: 'Weekly Team Meeting',
-  startDate: DateTime.now().add(Duration(days: 1)),
-  endDate: DateTime.now().add(Duration(days: 1, hours: 1)),
-  description: 'Weekly team sync meeting',
-  location: 'Conference Room A',
-  
-  iosSettings: IosEventSettings(
-    alarmMinutes: [15, 5], // Two alarms: 15 min and 5 min before
-    availability: 1, // busy
-    hasRecurrenceRules: true,
-    recurrenceFrequency: RecurrenceFrequency.weekly,
-    recurrenceInterval: 1, // Every week
-    recurrenceEndDate: DateTime.now().add(Duration(days: 90)), // End after 3 months
-  ),
-);
-
-await NativeCalendar.openCalendarWithEvent(recurringEvent);
-```
-
-### Recurrence Frequency
-
-The plugin provides a `RecurrenceFrequency` enum for type-safe recurrence patterns:
-
-```dart
-enum RecurrenceFrequency {
-  daily,    // Every day
-  weekly,   // Every week
-  monthly,  // Every month
-  yearly,   // Every year
-}
-
-// Usage
-iosSettings: IosEventSettings(
-  hasRecurrenceRules: true,
-  recurrenceFrequency: RecurrenceFrequency.weekly,
-  recurrenceInterval: 2, // Every 2 weeks
-)
-```
-
-### Android Alarm/Reminder Limitations
-
-**Important**: There are significant differences between the two calendar integration methods on Android:
-
-#### `openCalendarWithEvent()` - Intent Method (Recommended for User Control)
-- ⚠️ **Limited Alarm Support**: Calendar apps ignore custom reminder times when using Android Intents
-- Calendar apps use their own default reminder settings (typically 30 minutes)
-- Users can manually adjust reminders in the calendar app interface
-- Better for user-controlled event creation with app-specific defaults
-
-#### `addEventToCalendar()` - Direct Addition (Full Alarm Control)
-- ✅ **Full Alarm Support**: Creates exact reminders as specified in `reminderMinutes`
-- Supports multiple reminders per event
-- Requires calendar permissions (`READ_CALENDAR` and `WRITE_CALENDAR`)
-- Events are added directly without user interaction
-
-**Recommendation**: 
-- Use `openCalendarWithEvent()` for better user experience and let users set their preferred reminders
-- Use `addEventToCalendar()` when precise reminder control is required
-
-### All-Day Event Example
-
-```dart
-final allDayEvent = CalendarEvent(
-  title: 'Company Holiday',
-  startDate: DateTime(2024, 12, 25),
-  isAllDay: true,
-  description: 'Christmas Day - Office Closed',
-);
-
-await NativeCalendar.openCalendarWithEvent(allDayEvent);
-```
-
-### Permission Handling
-
-```dart
-// Check if permissions are granted
-bool hasPermissions = await NativeCalendar.hasCalendarPermissions();
-
-if (!hasPermissions) {
-  // Request permissions
-  bool granted = await NativeCalendar.requestCalendarPermissions();
-  
-  if (granted) {
-    // Proceed with calendar operations
-    print('Calendar permissions granted');
-  } else {
-    // Handle permission denial
-    print('Calendar permissions denied');
-    // Show explanation dialog or redirect to settings
-  }
-}
-```
-
-## API Reference
-
-### CalendarEvent
-
-| Property | Type | Description | Required |
-|----------|------|-------------|----------|
-| `title` | `String` | Event title | ✅ |
-| `startDate` | `DateTime` | Event start date and time | ✅ |
-| `endDate` | `DateTime?` | Event end date and time | ❌ |
-| `description` | `String?` | Event description/notes | ❌ |
-| `location` | `String?` or `EventLocation?` | Event location (simple string or structured data) | ❌ |
-| `isAllDay` | `bool` | Whether event is all-day (default: false) | ❌ |
-| `timeZone` | `String?` | Timezone identifier | ❌ |
-| `url` | `String?` | Associated URL | ❌ |
-| `androidSettings` | `AndroidEventSettings?` | Android-specific settings | ❌ |
-| `iosSettings` | `IosEventSettings?` | iOS-specific settings | ❌ |
-
-### EventLocation
-
-| Property | Type | Description | Required |
-|----------|------|-------------|----------|
-| `title` | `String` | Display name of the location | ✅ |
-| `address` | `String?` | Full address | ❌ |
-| `latitude` | `double?` | Latitude coordinate (-90 to 90) | ❌ |
-| `longitude` | `double?` | Longitude coordinate (-180 to 180) | ❌ |
-| `radius` | `double?` | Radius in meters (for geofencing) | ❌ |
-| `notes` | `String?` | Additional location notes | ❌ |
-
-**EventLocation Constructors:**
-- `EventLocation.simple(String title)` - Creates a basic location with just a title
-- `EventLocation.withCoordinates(...)` - Creates a location with GPS coordinates and full details
-
-### AndroidEventSettings
-
-| Property | Type | Description | Default |
-|----------|------|-------------|---------|
-| `calendarId` | `int?` | Target calendar ID | `null` (default) |
-| `eventStatus` | `int` | Event status (0=tentative, 1=confirmed, 2=canceled) | `1` |
-| `visibility` | `int` | Visibility (0=default, 1=confidential, 2=private, 3=public) | `0` |
-| `hasAlarm` | `bool` | Whether to set reminders | `true` |
-| `reminderMinutes` | `List<int>?` | Reminder times in minutes before event | `[15]` |
-| `eventColor` | `int?` | Event color as integer | `null` |
-
-### IosEventSettings
-
-| Property | Type | Description | Default |
-|----------|------|-------------|---------|
-| `calendarIdentifier` | `String?` | Target calendar identifier | `null` (default) |
-| `availability` | `int` | Availability (1=busy, 2=free, 3=tentative, 4=unavailable) | `1` |
-| `alarmMinutes` | `List<int>?` | Alarm times in minutes before event (max 2 alarms) | `[15]` |
-| `priority` | `int` | Priority (1-4=High, 5=Normal, 6-9=Low) - added to notes | `5` |
-| `hasRecurrenceRules` | `bool` | Whether event has recurrence | `false` |
-| `recurrenceFrequency` | `RecurrenceFrequency?` | Recurrence frequency enum (daily, weekly, monthly, yearly) | `null` |
-| `recurrenceInterval` | `int?` | Recurrence interval (e.g., every 2 weeks) | `null` |
-| `recurrenceEndDate` | `DateTime?` | Recurrence end date | `null` |
-
-### Methods
-
-#### `NativeCalendar.openCalendarWithEvent(CalendarEvent event)`
-Opens the native calendar app with pre-filled event details. User can review and save manually.
-- **Returns**: `Future<bool>` - true if calendar opened successfully
-- **Permissions**: Not required (but recommended for better UX)
-
-#### `NativeCalendar.addEventToCalendar(CalendarEvent event)`
-Adds event directly to calendar without user interaction.
-- **Returns**: `Future<bool>` - true if event was added successfully
-- **Permissions**: Required (WRITE_CALENDAR, READ_CALENDAR)
-
-#### `NativeCalendar.hasCalendarPermissions()`
-Checks if calendar permissions are granted.
-- **Returns**: `Future<bool>` - true if permissions granted
-
-#### `NativeCalendar.requestCalendarPermissions()`
-Requests calendar permissions from user.
-- **Returns**: `Future<bool>` - true if permissions granted
-
-## Troubleshooting
-
-### Android Issues
-
-1. **Permission Denied**: Ensure you've added calendar permissions to AndroidManifest.xml
-2. **Calendar Not Opening**: Check if device has a calendar app installed
-3. **Events Not Saving**: Verify WRITE_CALENDAR permission is granted
-
-### iOS Issues
-
-1. **Permission Denied**: Ensure NSCalendarsUsageDescription is added to Info.plist
-2. **Calendar Not Opening**: Ensure EventKit/EventKitUI frameworks are linked
-3. **Priority Support**: iOS EventKit doesn't support direct event priority. Priority is added as text to event notes (e.g., "[High Priority]")
-4. **Alarm Limitations**: iOS allows maximum 2 alarms per event. Additional alarms in the list will be ignored
-5. **Recurrence Support**: iOS supports recurring events through EKRecurrenceRule
-6. **iOS Simulator**: Calendar permissions might behave differently on simulator vs device
-
-### General Issues
-
-1. **Plugin Not Found**: Run `flutter clean` and `flutter pub get`
-2. **Build Errors**: Ensure minimum SDK/iOS versions are met
-3. **Date Issues**: Always use UTC or properly handle timezones
-
-## Example App
-
-See the [example](example/) directory for a complete working app demonstrating all features.
+`WRITE_CALENDAR` is required. `READ_CALENDAR` lets the plugin find a visible,
+synced, writable calendar (the primary one first); without it, pass
+`AndroidEventSettings(calendarId: ...)`. If a permission is missing from the
+manifest, the plugin throws `missingManifestPermission` and names it.
+
+No ProGuard rules are needed; the plugin ships its own.
+
+## Events
+
+| Field | Type | Notes |
+|---|---|---|
+| `title` | `String` | Required. |
+| `startDate` | `DateTime` | Required. For all-day events only the date counts. |
+| `endDate` | `DateTime?` | Defaults to one hour after the start. Must be after the start. |
+| `isAllDay` | `bool` | All-day events use the date in the device's time zone. |
+| `description` | `String?` | The event notes. |
+| `location` | `String` or `EventLocation` | Coordinates become a Maps location on iOS. |
+| `timeZone` | `String?` | IANA name, for example `Europe/Berlin`. Timed events only. |
+| `url` | `String?` | iOS only. |
+| `reminders` | `List<Duration>` | Alerts before the start. Empty means none. |
+| `recurrence` | `RecurrenceRule?` | Frequency, interval, and `until` or `count`. |
+| `availability` | `EventAvailability?` | busy, free, tentative, unavailable (busy on Android). |
+| `androidSettings` | `AndroidEventSettings?` | `calendarId`, `eventColor`, `accessLevel`, `status`. |
+| `iosSettings` | `IosEventSettings?` | `calendarIdentifier` (full access only). |
+
+`openEditor` returns an `EditorResult`. On iOS it completes when the editor
+closes, with `saved`, `canceled` or `deleted` as EventKitUI reports it. On
+Android it completes when the calendar app opens, with `unknown`.
+
+## Errors
+
+Every call throws a `CalendarException` with a `code`, a `message` and, for
+setup errors, the missing key or permission in `details`.
+
+| Code | Cause | Fix |
+|---|---|---|
+| `permissionDenied` | No calendar access yet, or the person refused it. | Call `requestPermission()`. If the status is `denied`, send the person to Settings. |
+| `missingUsageDescription` | The `Info.plist` key in `details` is missing (iOS). | Add the key. See the setup section. |
+| `missingManifestPermission` | The permission in `details` is missing from the manifest (Android). | Add the `<uses-permission>`. |
+| `noWritableCalendar` | No calendar accepts new events. | Ask the person to add or enable a calendar account. |
+| `invalidEvent` | The end is before the start, an unknown time zone or calendar id, or a bad recurrence. | Fix the event data; `message` names the field. |
+| `calendarAppUnavailable` | No app on the device handles the event editor intent (Android). | Offer `insertEvent`, or ask the person to install a calendar app. |
+| `editorAlreadyOpen` | An editor from this app is already on screen (iOS). | Wait for the first `openEditor` call to complete. |
+| `requestInProgress` | A permission prompt is already open (Android). | Wait for the first `requestPermission` call to complete. |
+| `unknown` | Anything else. | Read `message`. |
+
+## Migrating from 0.3 to 1.0
+
+0.3 code compiles on 1.0. The old methods and settings fields are deprecated
+and removed in 2.0. The old import,
+`package:flutter_native_calendar/native_calendar.dart`, still works.
+
+| 0.3 | 1.0 |
+|---|---|
+| `openCalendarWithEvent(event)` returns `bool` | `openEditor(event)` returns `EditorResult` |
+| `addEventToCalendar(event)` returns `bool` | `insertEvent(event)` returns the event id; throws `CalendarException` |
+| `hasCalendarPermissions()` | `permissionStatus()`, then `.canWrite` |
+| `requestCalendarPermissions()` | `requestPermission()` (write-only) or `requestPermission(access: CalendarAccess.fullAccess)` |
+| `AndroidEventSettings(reminderMinutes: [15], hasAlarm: true)` | `CalendarEvent(reminders: [Duration(minutes: 15)])` |
+| `IosEventSettings(alarmMinutes: [15])` | `CalendarEvent(reminders: [Duration(minutes: 15)])` |
+| `IosEventSettings(hasRecurrenceRules: true, recurrenceFrequency: ..., recurrenceInterval: ..., recurrenceEndDate: ...)` | `CalendarEvent(recurrence: RecurrenceRule(frequency: ..., interval: ..., until: ...))` |
+| `IosEventSettings(availability: 1)` | `CalendarEvent(availability: EventAvailability.busy)` |
+| `IosEventSettings(priority: ...)` | Removed. iOS events have no priority; 0.3 wrote it into the notes. |
+| `AndroidEventSettings(eventStatus: 1)` | `AndroidEventSettings(status: AndroidEventStatus.confirmed)` |
+| `AndroidEventSettings(visibility: 2)` | `AndroidEventSettings(accessLevel: AndroidAccessLevel.private)` |
+| `MethodChannelNativeCalendar` | Removed. The default implementation is `PigeonNativeCalendar`. |
+
+Behavior changes to check:
+
+- There is no implicit 15-minute alarm. Pass `reminders` when you want one.
+- `endDate` is never null: it defaults to one hour after the start on both
+  platforms (0.3 failed the Android insert without it).
+- On iOS, `openCalendarWithEvent` now completes when the editor closes.
+- Recurrence and reminders now work on Android direct insert; recurrence is
+  also sent to the Android editor.
+- iOS 13 is the minimum (12 before).
+
+## FAQ
+
+**Which version do I get?**
+pub resolves to the newest version that your Flutter SDK and your version
+constraint allow. On Flutter older than 3.44 you get 0.3.x. On 3.44 or newer,
+change your constraint to `^1.0.0` to get 1.x; apps on `^0.3.0` stay on 0.3.x.
+
+**Why are there no reminders in the Android editor?**
+Android's `ACTION_INSERT` intent has no reminder field, so calendar apps
+apply their own defaults. Use `insertEvent` when exact reminders matter.
+
+**Why is the editor result `unknown` on Android?**
+Calendar apps do not report back whether the person saved the event.
+
+**Does the iOS editor report `saved` without calendar access?**
+The result comes from EventKitUI's `EKEventEditViewDelegate`. It has not yet
+been confirmed on a device that EventKitUI reports `saved` when the app has no
+calendar access on iOS 17+. Treat it as a hint, not as proof.
+
+**Where does a write-only insert go on iOS?**
+To the calendar the person set as default. The app cannot read it back.
+
+**What does the plugin add to my app?**
+On Android, a `<queries>` entry for the calendar insert intent (so it can
+detect a missing calendar app) and no permissions. On iOS, a privacy manifest
+and links to EventKit and EventKitUI.
 
 ## Contributing
 
-Contributions are welcome! Please read our contributing guidelines and submit pull requests to our GitHub repository.
+The channel code is generated with [Pigeon](https://pub.dev/packages/pigeon).
+After a change to `pigeons/messages.dart`, regenerate and commit the output:
+
+```sh
+dart run pigeon --input pigeons/messages.dart
+```
+
+Run `flutter analyze` and `flutter test` at the root. Kotlin unit tests run
+inside an app: `tool/ci/make_app.sh /tmp/app`, then
+`./gradlew :flutter_native_calendar:testDebugUnitTest` in `/tmp/app/android`.
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+MIT. See [LICENSE](LICENSE).
