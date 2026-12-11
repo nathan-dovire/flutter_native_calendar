@@ -80,19 +80,18 @@ public class NativeCalendarPlugin: NSObject, FlutterPlugin {
         self.applyIosSettings(to: event, settings: settings)
       }
       
-      // Set calendar using extracted settings
-      self.setEventCalendar(event: event, iosSettings: iosSettings)
+      // On iOS 17+ the editor runs out of process and needs no calendar access; reading the
+      // store's calendars without full access would fail, so the editor picks the calendar.
+      if self.canReadCalendarsForEditor() {
+        self.setEventCalendar(event: event, iosSettings: iosSettings)
+      }
       
       let eventController = EKEventEditViewController()
       eventController.event = event
       eventController.eventStore = self.eventStore
       eventController.editViewDelegate = self
       
-      if let rootViewController = UIApplication.shared.keyWindow?.rootViewController {
-        var presentingController = rootViewController
-        while let presented = presentingController.presentedViewController {
-          presentingController = presented
-        }
+      if let presentingController = self.topViewController() {
         presentingController.present(eventController, animated: true, completion: nil)
         result(true)
       } else {
@@ -318,16 +317,63 @@ public class NativeCalendarPlugin: NSObject, FlutterPlugin {
     }
   }
   
+  // Granted means the app can read and write events, as in 0.3.0. On iOS 17+ that is full
+  // access; a write-only grant does not count.
   private func hasCalendarPermissions() -> Bool {
-    return EKEventStore.authorizationStatus(for: .event) == .authorized
+    let status = EKEventStore.authorizationStatus(for: .event)
+    #if compiler(>=5.9)
+    if #available(iOS 17.0, *) {
+      return status == .fullAccess
+    }
+    #endif
+    return status == .authorized
   }
   
   private func requestCalendarPermissions(result: @escaping FlutterResult) {
-    eventStore.requestAccess(to: .event) { granted, error in
+    let completion: (Bool, Error?) -> Void = { granted, _ in
       DispatchQueue.main.async {
         result(granted)
       }
     }
+    // Linked against the iOS 17+ SDK, requestAccess(to:) no longer prompts (TN3152).
+    #if compiler(>=5.9)
+    if #available(iOS 17.0, *) {
+      eventStore.requestFullAccessToEvents(completion: completion)
+      return
+    }
+    #endif
+    eventStore.requestAccess(to: .event, completion: completion)
+  }
+  
+  private func canReadCalendarsForEditor() -> Bool {
+    #if compiler(>=5.9)
+    if #available(iOS 17.0, *) {
+      return EKEventStore.authorizationStatus(for: .event) == .fullAccess
+    }
+    #endif
+    return true
+  }
+  
+  // Works under both the app delegate and the UIScene life cycle. keyWindow is nil once an app
+  // adopts scenes, which Xcode 27 requires.
+  private func topViewController() -> UIViewController? {
+    var root: UIViewController?
+    if #available(iOS 13.0, *) {
+      let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+      let scene = scenes.first { $0.activationState == .foregroundActive }
+        ?? scenes.first { $0.activationState == .foregroundInactive }
+      let window = scene?.windows.first { $0.isKeyWindow } ?? scene?.windows.first
+      root = window?.rootViewController
+        ?? UIApplication.shared.delegate?.window??.rootViewController
+    } else {
+      root = UIApplication.shared.keyWindow?.rootViewController
+    }
+    
+    var top = root
+    while let presented = top?.presentedViewController, !presented.isBeingDismissed {
+      top = presented
+    }
+    return top
   }
 }
 
