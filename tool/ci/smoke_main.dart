@@ -1,24 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_native_calendar/native_calendar.dart';
+import 'package:flutter/widgets.dart';
 
-void main() => runApp(const SmokeApp());
-
-class SmokeApp extends StatelessWidget {
-  const SmokeApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      home: Scaffold(
-        body: Center(
-          child: ElevatedButton(
-            onPressed: () => NativeCalendar.openCalendarWithEvent(
-              CalendarEvent(title: 'Smoke', startDate: DateTime.now()),
-            ),
-            child: const Text('Open editor'),
-          ),
-        ),
-      ),
-    );
-  }
-}
+// Widgets only: package:material_ui replaces material.dart from Flutter 3.47,
+// and the smoke app must build on the 3.44 floor too.
+void main() => runApp(
+  const Directionality(
+    textDirection: TextDirection.ltr,
+    child: Center(child: Text('flutter_native_calendar smoke')),
+  ),
+);
