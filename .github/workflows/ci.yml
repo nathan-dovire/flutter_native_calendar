@@ -65,6 +65,8 @@ jobs:
         with:
           flutter-version: 3.50.x
           cache: true
+      # dart format needs the resolved packages to read the language version.
+      - run: flutter pub get
       - name: Formatting (pana scores it)
         run: dart format --output=none --set-exit-if-changed lib test pigeons tool example/lib example/test
       - name: Publish validation
@@ -208,6 +210,10 @@ jobs:
           flutter-version: 3.50.x
           cache: true
       - run: tool/ci/make_app.sh "$RUNNER_TEMP/app"
+      # The first SwiftPM build resolves packages; doing it here keeps `flutter test` from timing
+      # out while it reads the Xcode build settings.
+      - run: flutter build ios --simulator --debug
+        working-directory: ${{ runner.temp }}/app
       - name: Boot an iPhone simulator
         id: sim
         run: |
