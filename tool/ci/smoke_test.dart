@@ -19,7 +19,8 @@ void main() {
     expect(await NativeCalendar.hasCalendarPermissions(), isFalse);
   });
 
-  testWidgets('a direct insert without permission returns false', (tester) async {
+  testWidgets('a direct insert without permission returns false',
+      (tester) async {
     expect(await NativeCalendar.addEventToCalendar(event), isFalse);
   });
 
