@@ -6,6 +6,8 @@ import UIKit
 @MainActor
 final class EditorPresenter: NSObject {
   private var completion: ((PlatformEditorResult) -> Void)?
+  private weak var editor: EKEventEditViewController?
+  private var watchdog: Timer?
 
   var isOpen: Bool { completion != nil }
 
@@ -15,13 +17,32 @@ final class EditorPresenter: NSObject {
     completion: @escaping (PlatformEditorResult) -> Void
   ) {
     self.completion = completion
+    self.editor = editor
     editor.editViewDelegate = self
-    // A swipe-down dismissal does not reach the edit delegate.
-    editor.presentationController?.delegate = self
-    host.present(editor, animated: true)
+    host.present(editor, animated: true) { [weak self] in
+      self?.startWatchdog()
+    }
+  }
+
+  /// A swipe-down dismissal may close the sheet without reaching the edit delegate. The editor's
+  /// presentation delegate belongs to EventKitUI, so a timer notices the closed sheet instead.
+  private func startWatchdog() {
+    guard isOpen else { return }
+    watchdog = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+      MainActor.assumeIsolated {
+        guard let self = self else { return }
+        if let editor = self.editor, editor.presentingViewController != nil || editor.isBeingPresented {
+          return
+        }
+        self.finish(.canceled)
+      }
+    }
   }
 
   fileprivate func finish(_ result: PlatformEditorResult) {
+    watchdog?.invalidate()
+    watchdog = nil
+    editor = nil
     let completion = self.completion
     self.completion = nil
     completion?(result)
@@ -72,14 +93,6 @@ extension EditorPresenter: EKEventEditViewDelegate {
       case .deleted: finish(.deleted)
       @unknown default: finish(.unknown)
       }
-    }
-  }
-}
-
-extension EditorPresenter: UIAdaptivePresentationControllerDelegate {
-  nonisolated func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
-    MainActor.assumeIsolated {
-      finish(.canceled)
     }
   }
 }
