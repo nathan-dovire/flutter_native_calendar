@@ -87,6 +87,32 @@ void main() {
     });
   });
 
+  test(
+    'settings and value types are const-constructible, deprecated fields included',
+    () {
+      const values = [
+        AndroidEventSettings(),
+        IosEventSettings(),
+        AndroidEventSettings(
+          calendarId: 1,
+          eventColor: 0xFF000000,
+          reminderMinutes: [15],
+          hasAlarm: true,
+        ),
+        IosEventSettings(
+          calendarIdentifier: 'a',
+          alarmMinutes: [15],
+          priority: 1,
+        ),
+        EventLocation.simple('Room'),
+        EventLocation.withCoordinates(title: 'HQ', latitude: 1, longitude: 2),
+        RecurrenceRule(frequency: RecurrenceFrequency.daily, count: 2),
+        CalendarException(CalendarErrorCode.unknown),
+      ];
+      expect(values, hasLength(8));
+    },
+  );
+
   group('RecurrenceRule', () {
     test('defaults to an interval of 1 and no end', () {
       const rule = RecurrenceRule(frequency: RecurrenceFrequency.weekly);
