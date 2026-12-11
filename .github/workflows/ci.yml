@@ -4,15 +4,17 @@ on:
   push:
     branches: [develop, main, "release/**"]
   pull_request:
-  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# The matrix runs every stable line from the package floor (Dart 3.6 / Flutter
-# 3.27) to the current one. Raise FLOOR and the matrices together when the
-# floor in pubspec.yaml changes.
+# Two tiers. A pull request runs the quick set: analyze + test on the floor, the latest
+# line and beta, lower bounds, Android builds on the floor and the latest line, and one
+# iOS build. A push to release/** (every merge) gets the full set: every stable line
+# from the floor (Dart 3.6 / Flutter 3.27) to the current one, and the emulator and
+# simulator tests. Raise FLOOR and the matrices together when the floor in pubspec.yaml
+# changes.
 env:
   FLOOR: 3.27.x
 
@@ -24,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flutter: [3.27.x, 3.29.x, 3.32.x, 3.35.x, 3.38.x, 3.41.x, 3.44.x, 3.47.x, 3.50.x]
+        flutter: ${{ fromJSON(github.event_name == 'pull_request' && '["3.27.x","3.50.x"]' || '["3.27.x","3.29.x","3.32.x","3.35.x","3.38.x","3.41.x","3.44.x","3.47.x","3.50.x"]') }}
         channel: [stable]
         include:
           - flutter: any
@@ -62,7 +64,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flutter: [3.27.x, 3.35.x, 3.41.x, 3.44.x, 3.47.x, 3.50.x]
+        flutter: ${{ fromJSON(github.event_name == 'pull_request' && '["3.27.x","3.50.x"]' || '["3.27.x","3.35.x","3.41.x","3.44.x","3.47.x","3.50.x"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -88,7 +90,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flutter: [3.27.x, 3.38.x, 3.44.x, 3.50.x]
+        flutter: ${{ fromJSON(github.event_name == 'pull_request' && '["3.50.x"]' || '["3.27.x","3.38.x","3.44.x","3.50.x"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -102,6 +104,7 @@ jobs:
   # ==============================================================================================================
   integration-android:
     name: integration (Android API ${{ matrix.api }})
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -134,6 +137,7 @@ jobs:
   # --------------------------------------------------------------------------------------------------------------
   integration-ios:
     name: integration (iOS simulator)
+    if: github.event_name != 'pull_request'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
