@@ -19,8 +19,10 @@ Add this to your package's `pubspec.yaml` file:
 
 ```yaml
 dependencies:
-  flutter_native_calendar: ^0.3.0
+  flutter_native_calendar: ^0.3.1
 ```
+
+Requires Flutter 3.27 or later (Dart 3.6), Android 5.0 (API 21) or later and iOS 12.0 or later.
 
 Then run:
 
@@ -30,11 +32,19 @@ flutter pub get
 
 ## Platform Setup
 
+`openCalendarWithEvent()` needs no permission and no setup on Android and on iOS 17 or later: the
+system calendar editor opens, and the user saves the event. If that is all your app uses, skip
+this section (on iOS 12 to 16, see the iOS notes below).
+
+The setup below is for `addEventToCalendar()`, `hasCalendarPermissions()` and
+`requestCalendarPermissions()`.
+
 ### Android Setup
 
 #### 1. Add Permissions
 
-Add the following permissions to your `android/app/src/main/AndroidManifest.xml`:
+Add the following permissions to your `android/app/src/main/AndroidManifest.xml`. They are needed
+only for `addEventToCalendar()` and the permission methods:
 
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -49,57 +59,51 @@ Add the following permissions to your `android/app/src/main/AndroidManifest.xml`
 </manifest>
 ```
 
-#### 2. ProGuard Rules (if using code obfuscation)
+#### 2. ProGuard / R8
 
-Add the following rules to your `android/app/proguard-rules.pro`:
+Nothing to do. The plugin ships its own consumer rules, which are applied to your app
+automatically.
 
-```pro
-# Keep calendar provider classes
--keep class android.provider.CalendarContract** { *; }
--keep class android.content.ContentValues { *; }
-
-# Keep plugin classes
--keep class com.dovireinfotech.native_calendar.** { *; }
-```
 #### 3. Minimum SDK Version
 
-Ensure your `android/app/build.gradle` has minimum SDK version 19 or higher:
-
-```gradle
-android {
-    compileSdkVersion 34
-    
-    defaultConfig {
-        minSdkVersion 19  // Minimum required for calendar features
-        targetSdkVersion 34
-        // ... other configurations
-    }
-}
-```
+The plugin needs `minSdk` 21 or higher, which every Flutter app template already meets.
 
 ### iOS Setup
 
 #### 1. Add Privacy Usage Descriptions
 
-Add the following to your `ios/Runner/Info.plist`:
+On iOS 17 or later, `openCalendarWithEvent()` needs no key and no permission: the editor runs
+outside your app and the user picks the calendar.
+
+Add these keys to your `ios/Runner/Info.plist` if your app calls `addEventToCalendar()` or
+`requestCalendarPermissions()`, or if it opens the editor on iOS 12 to 16:
 
 ```xml
 <dict>
     <!-- Existing keys... -->
-    
-    <!-- Calendar access (required) -->
-    <key>NSCalendarsUsageDescription</key>
-    <string>Access most functions for calendar viewing and editing.</string>
 
-    <!-- iOS 17+: Full Calendar access -->
+    <!-- iOS 17 and later: full access, asked for by requestCalendarPermissions() -->
     <key>NSCalendarsFullAccessUsageDescription</key>
-    <string>Access most functions for calendar viewing and editing.</string>
+    <string>Adds your bookings to your calendar.</string>
 
-    <!-- Optional: If you want to access reminders as well -->
-    <key>NSRemindersUsageDescription</key>
-    <string>This app needs access to reminders to manage calendar events.</string>
+    <!-- iOS 12 to 16 -->
+    <key>NSCalendarsUsageDescription</key>
+    <string>Adds your bookings to your calendar.</string>
 </dict>
 ```
+
+| Key | Used on | When |
+|-----|---------|------|
+| `NSCalendarsFullAccessUsageDescription` | iOS 17 and later | `requestCalendarPermissions()`, before `addEventToCalendar()` |
+| `NSCalendarsUsageDescription` | iOS 12 to 16 | `requestCalendarPermissions()`, before `addEventToCalendar()` or the editor |
+| `NSCalendarsWriteOnlyAccessUsageDescription` | Not used by 0.3.x | 0.3.x asks for full access, so that `hasCalendarPermissions()` keeps meaning "can read and write" |
+
+Without `NSCalendarsFullAccessUsageDescription`, iOS 17 and later deny the request. The editor runs
+outside your app only on iOS 17 and later. For iOS 16 and earlier, Apple asks apps that use EventKit
+UI to include `NSCalendarsUsageDescription` and `NSContactsUsageDescription` (see
+[Accessing the event store](https://developer.apple.com/documentation/eventkit/accessing-the-event-store)).
+Whether the editor also needs a granted permission there is not tested for 0.3.x; if it does not
+open, call `requestCalendarPermissions()` first.
 
 Note: This plugin uses Swift on iOS. There is a known issue when adding a Swift-based plugin to an Objective‑C project. If you encounter build issues, see Flutter’s guidance on integrating Swift plugins into Objective‑C apps and apply the suggested workarounds.
 
@@ -113,12 +117,8 @@ platform :ios, '12.0'
 
 #### 3. EventKit Framework
 
-The plugin automatically includes EventKit framework, but you can verify it's included in your `ios/Runner.xcodeproj`:
-
-1. Open `ios/Runner.xcworkspace` in Xcode
-2. Select your target
-3. Go to "Build Phases" → "Link Binary With Libraries"
-4. Ensure `EventKit.framework` and `EventKitUI.framework` are listed
+Nothing to do. The pod links EventKit and EventKitUI, and it ships a privacy manifest
+(`PrivacyInfo.xcprivacy`): the plugin collects no data.
 
 ## Usage
 
@@ -272,8 +272,9 @@ iosSettings: IosEventSettings(
 **Important**: There are significant differences between the two calendar integration methods on Android:
 
 #### `openCalendarWithEvent()` - Intent Method (Recommended for User Control)
-- ⚠️ **Limited Alarm Support**: Calendar apps ignore custom reminder times when using Android Intents
+- ⚠️ **No Alarm Support**: Android has no documented intent extra for reminders, so `reminderMinutes` and `hasAlarm` are not sent to the calendar app
 - Calendar apps use their own default reminder settings (typically 30 minutes)
+- `visibility` is sent to the calendar app as the event's access level
 - Users can manually adjust reminders in the calendar app interface
 - Better for user-controlled event creation with app-specific defaults
 
@@ -282,6 +283,7 @@ iosSettings: IosEventSettings(
 - Supports multiple reminders per event
 - Requires calendar permissions (`READ_CALENDAR` and `WRITE_CALENDAR`)
 - Events are added directly without user interaction
+- Without `calendarId`, the event goes to the primary calendar, or else to the first visible, synced calendar the user can write to. If the device has no such calendar (for example no signed-in account), the call returns `false`
 
 **Recommendation**: 
 - Use `openCalendarWithEvent()` for better user experience and let users set their preferred reminders
@@ -299,6 +301,10 @@ final allDayEvent = CalendarEvent(
 
 await NativeCalendar.openCalendarWithEvent(allDayEvent);
 ```
+
+An all-day event covers the local calendar dates of `startDate` and `endDate`. Without `endDate`
+it covers one day. An `endDate` at midnight is exclusive: `DateTime(2024, 12, 26)` ends the event
+on 25 December.
 
 ### Permission Handling
 
@@ -329,7 +335,7 @@ if (!hasPermissions) {
 |----------|------|-------------|----------|
 | `title` | `String` | Event title | ✅ |
 | `startDate` | `DateTime` | Event start date and time | ✅ |
-| `endDate` | `DateTime?` | Event end date and time | ❌ |
+| `endDate` | `DateTime?` | Event end date and time (default: one hour after `startDate`) | ❌ |
 | `description` | `String?` | Event description/notes | ❌ |
 | `location` | `String?` or `EventLocation?` | Event location (simple string or structured data) | ❌ |
 | `isAllDay` | `bool` | Whether event is all-day (default: false) | ❌ |
@@ -357,12 +363,12 @@ if (!hasPermissions) {
 
 | Property | Type | Description | Default |
 |----------|------|-------------|---------|
-| `calendarId` | `int?` | Target calendar ID | `null` (default) |
+| `calendarId` | `int?` | Target calendar ID (direct addition only) | `null` (primary writable calendar) |
 | `eventStatus` | `int` | Event status (0=tentative, 1=confirmed, 2=canceled) | `1` |
-| `visibility` | `int` | Visibility (0=default, 1=confidential, 2=private, 3=public) | `0` |
+| `visibility` | `int` | Visibility (0=default, 1=confidential, 2=private, 3=public); also sent to the editor | `0` |
 | `hasAlarm` | `bool` | Whether to set reminders | `true` |
 | `reminderMinutes` | `List<int>?` | Reminder times in minutes before event | `[15]` |
-| `eventColor` | `int?` | Event color as integer | `null` |
+| `eventColor` | `int?` | Event color as ARGB integer, for example `0xFF2196F3` | `null` |
 
 ### IosEventSettings
 
@@ -370,7 +376,7 @@ if (!hasPermissions) {
 |----------|------|-------------|---------|
 | `calendarIdentifier` | `String?` | Target calendar identifier | `null` (default) |
 | `availability` | `int` | Availability (1=busy, 2=free, 3=tentative, 4=unavailable) | `1` |
-| `alarmMinutes` | `List<int>?` | Alarm times in minutes before event (max 2 alarms) | `[15]` |
+| `alarmMinutes` | `List<int>?` | Alarm times in minutes before event (max 2 alarms). `[]` adds no alarm (the calendar's own default alert, if the user set one, still applies); `null` adds one alarm 15 minutes before | `[15]` |
 | `priority` | `int` | Priority (1-4=High, 5=Normal, 6-9=Low) - added to notes | `5` |
 | `hasRecurrenceRules` | `bool` | Whether event has recurrence | `false` |
 | `recurrenceFrequency` | `RecurrenceFrequency?` | Recurrence frequency enum (daily, weekly, monthly, yearly) | `null` |
@@ -381,21 +387,21 @@ if (!hasPermissions) {
 
 #### `NativeCalendar.openCalendarWithEvent(CalendarEvent event)`
 Opens the native calendar app with pre-filled event details. User can review and save manually.
-- **Returns**: `Future<bool>` - true if calendar opened successfully
-- **Permissions**: Not required (but recommended for better UX)
+- **Returns**: `Future<bool>` - true if the editor opened (not whether the user saved the event)
+- **Permissions**: None on Android and on iOS 17 or later. On iOS 12 to 16, see the iOS setup notes
 
 #### `NativeCalendar.addEventToCalendar(CalendarEvent event)`
 Adds event directly to calendar without user interaction.
 - **Returns**: `Future<bool>` - true if event was added successfully
-- **Permissions**: Required (WRITE_CALENDAR, READ_CALENDAR)
+- **Permissions**: Required (Android: WRITE_CALENDAR, READ_CALENDAR; iOS 17 and later: full access)
 
 #### `NativeCalendar.hasCalendarPermissions()`
 Checks if calendar permissions are granted.
-- **Returns**: `Future<bool>` - true if permissions granted
+- **Returns**: `Future<bool>` - true if the app can read and write events. On iOS 17 and later that is full access; write-only access returns false
 
 #### `NativeCalendar.requestCalendarPermissions()`
-Requests calendar permissions from user.
-- **Returns**: `Future<bool>` - true if permissions granted
+Requests calendar permissions from user. On iOS 17 and later it asks for full access.
+- **Returns**: `Future<bool>` - true if permissions granted. On Android, a second call while a request is still open returns false
 
 ## Troubleshooting
 
@@ -403,14 +409,14 @@ Requests calendar permissions from user.
 
 1. **Permission Denied**: Ensure you've added calendar permissions to AndroidManifest.xml
 2. **Calendar Not Opening**: Check if device has a calendar app installed
-3. **Events Not Saving**: Verify WRITE_CALENDAR permission is granted
+3. **Events Not Saving**: Verify WRITE_CALENDAR permission is granted, and that the device has a visible, synced calendar the user can write to
 
 ### iOS Issues
 
-1. **Permission Denied**: Ensure NSCalendarsUsageDescription is added to Info.plist
-2. **Calendar Not Opening**: Ensure EventKit/EventKitUI frameworks are linked
+1. **Permission Denied**: Ensure `NSCalendarsFullAccessUsageDescription` (iOS 17 and later) and `NSCalendarsUsageDescription` (iOS 12 to 16) are in Info.plist
+2. **Calendar Not Opening**: On iOS 12 to 16, check the usage description keys, then try `requestCalendarPermissions()` first
 3. **Priority Support**: iOS EventKit doesn't support direct event priority. Priority is added as text to event notes (e.g., "[High Priority]")
-4. **Alarm Limitations**: iOS allows maximum 2 alarms per event. Additional alarms in the list will be ignored
+4. **Alarm Limitations**: iOS allows maximum 2 alarms per event. Additional alarms in the list will be ignored. Use `alarmMinutes: []` for no alarm from the plugin; the calendar's default alert setting still applies
 5. **Recurrence Support**: iOS supports recurring events through EKRecurrenceRule
 6. **iOS Simulator**: Calendar permissions might behave differently on simulator vs device
 

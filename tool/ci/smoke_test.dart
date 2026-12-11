@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_native_calendar/native_calendar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -18,7 +19,18 @@ void main() {
     expect(await NativeCalendar.hasCalendarPermissions(), isFalse);
   });
 
-  testWidgets('a direct insert without permission returns false', (tester) async {
+  testWidgets('a direct insert without permission returns false',
+      (tester) async {
     expect(await NativeCalendar.addEventToCalendar(event), isFalse);
   });
+
+  // Last: the editor stays on screen. Android emulator images may have no
+  // calendar app, so the check runs on iOS only.
+  testWidgets(
+    'the editor opens without permission',
+    (tester) async {
+      expect(await NativeCalendar.openCalendarWithEvent(event), isTrue);
+    },
+    skip: defaultTargetPlatform != TargetPlatform.iOS,
+  );
 }
