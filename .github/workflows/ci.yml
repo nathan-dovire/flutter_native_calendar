@@ -67,6 +67,8 @@ jobs:
           cache: true
       - name: Formatting (pana scores it)
         run: dart format --output=none --set-exit-if-changed lib test pigeons tool example/lib example/test
+      - name: Publish validation
+        run: flutter pub publish --dry-run
       - run: dart pub global activate pana
       # Fails when any of the 160 points is missing.
       - run: dart pub global run pana --exit-code-threshold 0 .
