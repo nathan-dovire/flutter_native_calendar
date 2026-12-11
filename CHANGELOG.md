@@ -11,8 +11,8 @@ Flutter versions keep resolving to 0.3.x.
 * Moves the iOS sources to the Swift Package Manager layout. CocoaPods still
   works.
 * Replaces the method channel with a typed Pigeon channel.
-  `MethodChannelNativeCalendar` is removed; the default implementation is
-  `PigeonNativeCalendar`.
+  `MethodChannelNativeCalendar` is removed. Tests can still replace
+  `NativeCalendarPlatform.instance`.
 * `CalendarEvent.endDate` is no longer nullable. It defaults to one hour after
   `startDate`.
 * No implicit 15-minute alarm: `AndroidEventSettings.reminderMinutes` and

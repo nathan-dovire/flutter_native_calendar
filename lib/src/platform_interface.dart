@@ -15,7 +15,8 @@ abstract class NativeCalendarPlatform extends PlatformInterface {
 
   static NativeCalendarPlatform _instance = PigeonNativeCalendar();
 
-  /// The implementation in use. Defaults to [PigeonNativeCalendar].
+  /// The implementation in use. Defaults to the Android and iOS host
+  /// implementation.
   static NativeCalendarPlatform get instance => _instance;
 
   /// Sets the implementation. It must extend [NativeCalendarPlatform].

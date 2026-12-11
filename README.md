@@ -145,7 +145,7 @@ and removed in 2.0. The old import,
 | `IosEventSettings(priority: ...)` | Removed. iOS events have no priority; 0.3 wrote it into the notes. |
 | `AndroidEventSettings(eventStatus: 1)` | `AndroidEventSettings(status: AndroidEventStatus.confirmed)` |
 | `AndroidEventSettings(visibility: 2)` | `AndroidEventSettings(accessLevel: AndroidAccessLevel.private)` |
-| `MethodChannelNativeCalendar` | Removed. The default implementation is `PigeonNativeCalendar`. |
+| `MethodChannelNativeCalendar` | Removed. The channel is internal; tests can replace `NativeCalendarPlatform.instance`. |
 
 Behavior changes to check:
 
