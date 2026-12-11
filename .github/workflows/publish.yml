@@ -1,0 +1,23 @@
+# Publishes to pub.dev when a version tag is pushed, as described in
+# https://dart.dev/tools/pub/automated-publishing
+#
+# One-time setup on pub.dev (a dovireinfotech.com publisher admin):
+#   pub.dev/packages/flutter_native_calendar/admin > Automated publishing >
+#   Enable publishing from GitHub Actions: repository Dovire/flutter_native_calendar,
+#   tag pattern v{{version}}; Require GitHub Actions environment: pub.dev.
+# The tag must equal "v" + the version in pubspec.yaml, for example v1.0.0-dev.1.
+name: Publish to pub.dev
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*' # tag pattern on pub.dev: v{{version}}
+
+jobs:
+  publish:
+    permissions:
+      id-token: write # Required for authentication using OIDC
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
+    with:
+      environment: pub.dev
+      use-flutter: true
