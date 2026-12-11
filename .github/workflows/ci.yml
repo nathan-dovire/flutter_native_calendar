@@ -10,11 +10,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# The matrix runs every stable line from the package floor (Dart 3.6 / Flutter
-# 3.27) to the current one. Raise FLOOR and the matrices together when the
+# The matrix runs every stable line from the package floor (Dart 3.12 / Flutter
+# 3.44) to the current one. Raise FLOOR and the matrices together when the
 # floor in pubspec.yaml changes.
 env:
-  FLOOR: 3.27.x
+  FLOOR: 3.44.x
 
 jobs:
   # ==============================================================================================================
@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flutter: [3.27.x, 3.29.x, 3.32.x, 3.35.x, 3.38.x, 3.41.x, 3.44.x, 3.47.x, 3.50.x]
+        flutter: [3.44.x, 3.47.x, 3.50.x]
         channel: [stable]
         include:
           - flutter: any
@@ -55,6 +55,20 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
+  # --------------------------------------------------------------------------------------------------------------
+  pana:
+    name: pub.dev score (pana, 160 points)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.x
+          cache: true
+      - run: dart pub global activate pana
+      # Fails when any of the 160 points is missing.
+      - run: dart pub global run pana --exit-code-threshold 0 .
+
   # ==============================================================================================================
   build-android:
     name: android build (Flutter ${{ matrix.flutter }})
@@ -62,7 +76,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flutter: [3.27.x, 3.35.x, 3.41.x, 3.44.x, 3.47.x, 3.50.x]
+        flutter: [3.44.x, 3.47.x, 3.50.x]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -74,8 +88,10 @@ jobs:
           flutter-version: ${{ matrix.flutter }}
           cache: true
       - run: tool/ci/make_app.sh "$RUNNER_TEMP/app"
-      - run: flutter build apk --debug
+      - run: flutter build apk --debug 2>&1 | tee "$RUNNER_TEMP/build.log"
         working-directory: ${{ runner.temp }}/app
+      - name: No "plugins that apply KGP" warning
+        run: "! grep -F 'plugins that apply Kotlin Gradle Plugin' \"$RUNNER_TEMP/build.log\""
       - name: Kotlin unit tests
         if: matrix.flutter == '3.50.x'
         working-directory: ${{ runner.temp }}/app/android
@@ -83,21 +99,67 @@ jobs:
 
   # --------------------------------------------------------------------------------------------------------------
   build-ios:
-    name: ios build (Flutter ${{ matrix.flutter }})
+    name: ios build (Flutter ${{ matrix.flutter }}, SwiftPM ${{ matrix.swiftpm }})
     runs-on: macos-latest
     strategy:
       fail-fast: false
       matrix:
-        flutter: [3.27.x, 3.38.x, 3.44.x, 3.50.x]
+        flutter: [3.44.x, 3.47.x, 3.50.x]
+        swiftpm: [on]
+        include:
+          - flutter: 3.44.x
+            swiftpm: "off"
+          - flutter: 3.50.x
+            swiftpm: "off"
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ matrix.flutter }}
           cache: true
+      - name: CocoaPods instead of SwiftPM
+        if: matrix.swiftpm == 'off'
+        run: flutter config --no-enable-swift-package-manager
       - run: tool/ci/make_app.sh "$RUNNER_TEMP/app"
-      - run: flutter build ios --simulator --debug
+      - run: flutter build ios --simulator --debug 2>&1 | tee "$RUNNER_TEMP/build.log"
         working-directory: ${{ runner.temp }}/app
+      - name: No "do not support Swift Package Manager" warning
+        if: matrix.swiftpm == 'on'
+        run: "! grep -F 'do not support Swift Package Manager' \"$RUNNER_TEMP/build.log\""
+
+  # --------------------------------------------------------------------------------------------------------------
+  build-example:
+    name: example app (${{ matrix.target }}, Flutter 3.50.x)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: apk
+            os: ubuntu-latest
+            build: flutter build apk --debug
+          - target: ios
+            os: macos-latest
+            build: flutter build ios --simulator --debug
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        if: matrix.target == 'apk'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.x
+          cache: true
+      - run: flutter pub get
+        working-directory: example
+      - run: flutter analyze --no-fatal-infos
+        working-directory: example
+      - run: flutter test
+        working-directory: example
+      - run: ${{ matrix.build }}
+        working-directory: example
 
   # ==============================================================================================================
   integration-android:
