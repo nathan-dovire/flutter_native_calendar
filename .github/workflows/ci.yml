@@ -1,0 +1,153 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main, "release/**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The matrix runs every stable line from the package floor (Dart 3.6 / Flutter
+# 3.27) to the current one. Raise FLOOR and the matrices together when the
+# floor in pubspec.yaml changes.
+env:
+  FLOOR: 3.27.x
+
+jobs:
+  # ==============================================================================================================
+  analyze-test:
+    name: analyze + test (Flutter ${{ matrix.flutter }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        flutter: [3.27.x, 3.29.x, 3.32.x, 3.35.x, 3.38.x, 3.41.x, 3.44.x, 3.47.x, 3.50.x]
+        channel: [stable]
+        include:
+          - flutter: any
+            channel: beta
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ matrix.channel }}
+          flutter-version: ${{ matrix.channel == 'stable' && matrix.flutter || '' }}
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+
+  # --------------------------------------------------------------------------------------------------------------
+  lower-bounds:
+    name: lower bounds (flutter pub downgrade)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLOOR }}
+          cache: true
+      - run: flutter pub downgrade
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+
+  # ==============================================================================================================
+  build-android:
+    name: android build (Flutter ${{ matrix.flutter }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        flutter: [3.27.x, 3.35.x, 3.41.x, 3.44.x, 3.47.x, 3.50.x]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ matrix.flutter }}
+          cache: true
+      - run: tool/ci/make_app.sh "$RUNNER_TEMP/app"
+      - run: flutter build apk --debug
+        working-directory: ${{ runner.temp }}/app
+      - name: Kotlin unit tests
+        if: matrix.flutter == '3.50.x'
+        working-directory: ${{ runner.temp }}/app/android
+        run: ./gradlew :flutter_native_calendar:testDebugUnitTest
+
+  # --------------------------------------------------------------------------------------------------------------
+  build-ios:
+    name: ios build (Flutter ${{ matrix.flutter }})
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        flutter: [3.27.x, 3.38.x, 3.44.x, 3.50.x]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ matrix.flutter }}
+          cache: true
+      - run: tool/ci/make_app.sh "$RUNNER_TEMP/app"
+      - run: flutter build ios --simulator --debug
+        working-directory: ${{ runner.temp }}/app
+
+  # ==============================================================================================================
+  integration-android:
+    name: integration (Android API ${{ matrix.api }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [24, 30, 34, 36]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.x
+          cache: true
+      - run: tool/ci/make_app.sh "$RUNNER_TEMP/app"
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          working-directory: ${{ runner.temp }}/app
+          script: flutter test integration_test
+
+  # --------------------------------------------------------------------------------------------------------------
+  integration-ios:
+    name: integration (iOS simulator)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.x
+          cache: true
+      - run: tool/ci/make_app.sh "$RUNNER_TEMP/app"
+      - name: Boot an iPhone simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for r,l in sorted(d.items(), reverse=True) if "iOS" in r for x in l if x["name"].startswith("iPhone")))')
+          xcrun simctl boot "$udid"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - run: flutter test integration_test -d ${{ steps.sim.outputs.udid }}
+        working-directory: ${{ runner.temp }}/app
