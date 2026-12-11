@@ -373,7 +373,7 @@ if (!hasPermissions) {
 |----------|------|-------------|---------|
 | `calendarIdentifier` | `String?` | Target calendar identifier | `null` (default) |
 | `availability` | `int` | Availability (1=busy, 2=free, 3=tentative, 4=unavailable) | `1` |
-| `alarmMinutes` | `List<int>?` | Alarm times in minutes before event (max 2 alarms). `[]` adds no alarm; `null` adds one alarm 15 minutes before | `[15]` |
+| `alarmMinutes` | `List<int>?` | Alarm times in minutes before event (max 2 alarms). `[]` adds no alarm (the calendar's own default alert, if the user set one, still applies); `null` adds one alarm 15 minutes before | `[15]` |
 | `priority` | `int` | Priority (1-4=High, 5=Normal, 6-9=Low) - added to notes | `5` |
 | `hasRecurrenceRules` | `bool` | Whether event has recurrence | `false` |
 | `recurrenceFrequency` | `RecurrenceFrequency?` | Recurrence frequency enum (daily, weekly, monthly, yearly) | `null` |
@@ -413,7 +413,7 @@ Requests calendar permissions from user. On iOS 17 and later it asks for full ac
 1. **Permission Denied**: Ensure `NSCalendarsFullAccessUsageDescription` (iOS 17 and later) and `NSCalendarsUsageDescription` (iOS 12 to 16) are in Info.plist
 2. **Calendar Not Opening**: On iOS 12 to 16 the editor needs calendar access; request it first
 3. **Priority Support**: iOS EventKit doesn't support direct event priority. Priority is added as text to event notes (e.g., "[High Priority]")
-4. **Alarm Limitations**: iOS allows maximum 2 alarms per event. Additional alarms in the list will be ignored. Use `alarmMinutes: []` for no alarm
+4. **Alarm Limitations**: iOS allows maximum 2 alarms per event. Additional alarms in the list will be ignored. Use `alarmMinutes: []` for no alarm from the plugin; the calendar's default alert setting still applies
 5. **Recurrence Support**: iOS supports recurring events through EKRecurrenceRule
 6. **iOS Simulator**: Calendar permissions might behave differently on simulator vs device
 
