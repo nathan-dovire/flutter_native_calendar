@@ -1,6 +1,7 @@
 package com.dovireinfotech.native_calendar
 
 import java.util.Calendar
+import java.util.Locale
 import java.util.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -175,6 +176,22 @@ internal class EventMappingTest {
     fun locationText_joinsTitleAddressAndNotes() {
         val text = locationText(PlatformLocation("HQ", address = "1 Main St", notes = "Gate B", latitude = 1.0, longitude = 2.0))
         assertEquals("HQ\n1 Main St\nGate B", text)
+    }
+
+    @Test
+    fun numbersUseDotsUnderAGermanDefaultLocale() {
+        val saved = Locale.getDefault()
+        Locale.setDefault(Locale.GERMANY)
+        try {
+            assertEquals("HQ\n48.123456, 11.500000", locationText(PlatformLocation("HQ", latitude = 48.123456, longitude = 11.5)))
+            val until = millis(kolkata, 2027, 6, 1, 9)
+            assertEquals(
+                "FREQ=DAILY;UNTIL=20270601T033000Z",
+                rrule(PlatformRecurrence(PlatformFrequency.DAILY, 1, untilMillis = until), false, kolkata),
+            )
+        } finally {
+            Locale.setDefault(saved)
+        }
     }
 
     @Test

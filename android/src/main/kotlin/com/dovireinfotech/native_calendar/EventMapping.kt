@@ -80,7 +80,7 @@ internal fun locationText(location: PlatformLocation): String {
     if (!address.isNullOrBlank()) {
         lines += address
     } else if (location.latitude != null && location.longitude != null) {
-        lines += String.format(Locale.US, "%.6f, %.6f", location.latitude, location.longitude)
+        lines += String.format(Locale.ROOT, "%.6f, %.6f", location.latitude, location.longitude)
     }
     location.notes?.let { lines += it }
     return lines.filter { it.isNotBlank() }.joinToString("\n")
@@ -126,13 +126,13 @@ internal fun rrule(recurrence: PlatformRecurrence, isAllDay: Boolean, zone: Time
         parts += if (isAllDay) {
             val local = Calendar.getInstance(zone).apply { timeInMillis = until }
             "UNTIL=" + String.format(
-                Locale.US, "%04d%02d%02d",
+                Locale.ROOT, "%04d%02d%02d",
                 local.get(Calendar.YEAR), local.get(Calendar.MONTH) + 1, local.get(Calendar.DAY_OF_MONTH),
             )
         } else {
             val utc = Calendar.getInstance(UTC).apply { timeInMillis = until }
             "UNTIL=" + String.format(
-                Locale.US, "%04d%02d%02dT%02d%02d%02dZ",
+                Locale.ROOT, "%04d%02d%02dT%02d%02d%02dZ",
                 utc.get(Calendar.YEAR), utc.get(Calendar.MONTH) + 1, utc.get(Calendar.DAY_OF_MONTH),
                 utc.get(Calendar.HOUR_OF_DAY), utc.get(Calendar.MINUTE), utc.get(Calendar.SECOND),
             )
